@@ -15,6 +15,12 @@ contract EmitterTest is Emitter {
         address myContract = address(this);
         bytes memory data = abi.encode(value, name, myContract);
 
-        super.broadcast(channel, eventIndex, "", data);
+        super.broadcast(channel, eventIndex, data);
     }
+
+    function testBroadcastPayable(address channel, string memory eventIndex, address receiver, uint256 ammount) external {
+        bytes memory data = abi.encode(receiver, ammount);
+        super.broadcast(channel, eventIndex, data);
+    }
+
 }

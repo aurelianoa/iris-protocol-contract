@@ -16,17 +16,28 @@ abstract contract Listener is IListener, ERC165 {
     function listen(address sender, string memory eventIndex) virtual public {
         Message memory _message = Message(eventIndex, "", "");
         lastMessages[sender] = _message;
+        onReceivedMessage(sender, eventIndex);
     }
 
     function listen(address sender, string memory eventIndex, string memory message) virtual public {
         Message memory _message = Message(eventIndex, message, "");
         lastMessages[sender] = _message;
+        onReceivedMessage(sender, eventIndex);
     }
 
-    function listen(address sender, string memory eventIndex, string memory message, bytes memory data) virtual public {
+    function listen(address sender, string memory eventIndex, bytes memory data) virtual public {
+        Message memory _message = Message(eventIndex, "", data);
+        lastMessages[sender] = _message;
+        onReceivedMessage(sender, eventIndex);
+    }
+
+    function listen(address sender, string memory eventIndex, bytes memory data, string memory message) virtual public {
         Message memory _message = Message(eventIndex, message, data);
         lastMessages[sender] = _message;
+        onReceivedMessage(sender, eventIndex);
     }
+
+    function onReceivedMessage(address sender, string memory eventIndex) virtual internal {}
 
     function compareIndex(string memory a, string memory b) public pure returns (bool) {
         return (keccak256(abi.encodePacked((a))) == keccak256(abi.encodePacked((b))));

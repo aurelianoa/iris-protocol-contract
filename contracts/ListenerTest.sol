@@ -4,15 +4,6 @@ pragma solidity ^0.8.9;
 import "../utils/listener/Listener.sol";
 
 contract ListenerTest is Listener {
-    
-    string public message;
-
-    function listen(address sender, string memory eventIndex, string memory _message) public override {
-        super.listen(sender, eventIndex, message);
-        if(compareIndex(eventIndex , "testIrisEvent")) {
-            message = _message;
-        }
-    }
 
     function getLastMessageWithData(address sender) external view returns (bool) {
         Message memory _lastMessage = lastMessages[sender];
@@ -27,7 +18,22 @@ contract ListenerTest is Listener {
         return false;
     }
 
-    function getReceivedMessage() external view returns (string memory) {
-        return message;
+    function getReceivedMessage(address sender) external view returns (string memory) {
+        Message memory _lastMessage = lastMessages[sender];
+        if(compareIndex(_lastMessage.eventIndex, "testIrisEvent")) {
+            return _lastMessage.message;
+        }
+
+        return "";
+    }
+
+    function fund() external payable {}
+
+    function onReceivedMessage(address sender, string memory eventIndex) internal override {
+        if(compareIndex(eventIndex, "purchaseMade")){
+            Message memory _lastMessage = lastMessages[sender];
+            (address receiver, uint256 ammount) = abi.decode(_lastMessage.data, (address, uint256));
+            payable(receiver).transfer(ammount);
+        }
     }
 }

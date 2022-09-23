@@ -5,13 +5,14 @@ import {Iris, EmitterTest, ListenerTets} from "../typechain";
 
 describe("Iris protocol", function () {
     let owner: Signer;
+    let receiver: Signer;
     let iris: Iris;
     let emitter: EmitterTest;
     let listener: ListenerTets;
     let listener2: ListenerTets;
     
     beforeEach(async function () {
-        [owner] = await ethers.getSigners();
+        [owner, receiver] = await ethers.getSigners();
 
         const irisFactory = await ethers.getContractFactory("Iris");
         iris = await irisFactory.connect(owner).deploy();
@@ -34,8 +35,8 @@ describe("Iris protocol", function () {
     it("Listeners receives the desired message using the Iris Protocol Channel", async function () {
         await emitter.testBroadcast(iris.address, "testIrisEvent", "This is a test message");
 
-        expect(await listener.getReceivedMessage()).to.equal("This is a test message");
-        expect(await listener2.getReceivedMessage()).to.equal("This is a test message");
+        expect(await listener.getReceivedMessage(emitter.address)).to.equal("This is a test message");
+        expect(await listener2.getReceivedMessage(emitter.address)).to.equal("This is a test message");
     });
 
     it("Listeners should receive the desired data", async function () {
@@ -44,7 +45,21 @@ describe("Iris protocol", function () {
         expect(await listener.getLastMessageWithData(emitter.address)).to.equal(true);
         expect(await listener2.getLastMessageWithData(emitter.address)).to.equal(true);
     });
+    
+    it("Listeners triggers action when receive a message", async function () {
+        //fund contracts
+        await listener.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
+        expect(await ethers.provider.getBalance(listener.address)).to.equal(ethers.utils.parseEther("2.0"));
+        await listener2.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
+        expect(await ethers.provider.getBalance(listener2.address)).to.equal(ethers.utils.parseEther("2.0"));
 
+        
+        const receiverAddress = await receiver.getAddress();
+        await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
+        expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10002.0"));
+    });
+    
+    
     describe("Restrictions", function () {
         beforeEach(async function () {
             await iris.setChannel(emitter.address, [listener.address, listener2.address]);

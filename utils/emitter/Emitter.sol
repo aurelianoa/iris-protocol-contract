@@ -18,10 +18,16 @@ abstract contract Emitter is IEmitter, ERC165 {
         channel.broadcast(eventIndex, message);
     }
 
-    function broadcast(address _channel, string memory eventIndex, string memory message, bytes memory data) public {
+    function broadcast(address _channel, string memory eventIndex, bytes memory data) public {
         require(_channel != address(0), "not supported channel");
         IChannel channel = IChannel(_channel);
-        channel.broadcast(eventIndex, message, data);
+        channel.broadcast(eventIndex, data);
+    }
+
+    function broadcast(address _channel, string memory eventIndex, bytes memory data, string memory message) public {
+        require(_channel != address(0), "not supported channel");
+        IChannel channel = IChannel(_channel);
+        channel.broadcast(eventIndex, data, message);
     }
 
     /**

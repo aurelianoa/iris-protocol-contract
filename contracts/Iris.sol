@@ -6,6 +6,8 @@ import "../utils/emitter/IEmitter.sol";
 import "../utils/channel/IChannel.sol";
 
 contract Iris is IChannel {
+
+    //TODO: Remove listener
     
     struct ChannelStruct {
         address[] listeners;
@@ -71,12 +73,22 @@ contract Iris is IChannel {
         } while(i < channel[msg.sender].listeners.length);
     }
 
-    function broadcast(string memory eventIndex, string memory message, bytes memory data) external {
+    function broadcast(string memory eventIndex, bytes memory data, string memory message) external {
         require(channel[msg.sender].active, "Channel no active");
 
         uint256 i = 0;
         do {
-            IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, message, data);
+            IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data, message);
+            unchecked { ++i; }
+        } while(i < channel[msg.sender].listeners.length);
+    }
+
+    function broadcast(string memory eventIndex, bytes memory data) external {
+        require(channel[msg.sender].active, "Channel no active");
+
+        uint256 i = 0;
+        do {
+            IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data);
             unchecked { ++i; }
         } while(i < channel[msg.sender].listeners.length);
     }
