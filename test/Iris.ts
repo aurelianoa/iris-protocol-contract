@@ -1,15 +1,15 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
 import { Signer } from "ethers";
-import {Iris, EmitterTest, ListenerTets} from "../typechain";
+import {Iris, EmitterTest, ListenerTest} from "../typechain-types/contracts";
 
 describe("Iris protocol", function () {
     let owner: Signer;
     let receiver: Signer;
     let iris: Iris;
     let emitter: EmitterTest;
-    let listener: ListenerTets;
-    let listener2: ListenerTets;
+    let listener: ListenerTest;
+    let listener2: ListenerTest;
     
     beforeEach(async function () {
         [owner, receiver] = await ethers.getSigners();
@@ -77,6 +77,24 @@ describe("Iris protocol", function () {
             .to.be
             .revertedWith("Channel no active");
         })
+    });
+
+    describe("removing a listener", function () {
+        beforeEach(async function () {
+            await iris.setChannel(emitter.address, [listener.address, listener2.address]);
+        });
+        it("Remove a listener", async function () {
+            let listeners = await iris.getListeners(emitter.address);
+            console.log(listeners);
+            expect(listeners.length).to.equal(2);
+            
+            await iris.removeChannelListener(emitter.address, listener.address);
+
+            
+            listeners = await iris.getListeners(emitter.address);
+            console.log(listeners);
+            expect(listeners.length).to.equal(1);
+        });
     });
     
     
