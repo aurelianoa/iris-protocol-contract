@@ -10,6 +10,7 @@ describe("Iris protocol", function () {
     let emitter: EmitterTest;
     let listener: ListenerTest;
     let listener2: ListenerTest;
+    let listener3: ListenerTest;
     
     beforeEach(async function () {
         [owner, receiver] = await ethers.getSigners();
@@ -28,6 +29,9 @@ describe("Iris protocol", function () {
 
         listener2 = await listenerTestFactory.connect(owner).deploy();
         await listener2.deployed();
+
+        listener3 = await listenerTestFactory.connect(owner).deploy();
+        await listener3.deployed();
 
         await iris.setChannel(emitter.address, [listener.address, listener2.address]);
     });
@@ -85,16 +89,61 @@ describe("Iris protocol", function () {
         });
         it("Remove a listener", async function () {
             let listeners = await iris.getListeners(emitter.address);
-            console.log(listeners);
             expect(listeners.length).to.equal(2);
             
             await iris.removeChannelListener(emitter.address, listener.address);
 
             
             listeners = await iris.getListeners(emitter.address);
-            console.log(listeners);
+            
             expect(listeners.length).to.equal(1);
         });
+
+        it("calls after listeners added and removed", async function () {
+            await iris.setChannel(emitter.address, [listener.address, listener2.address]);
+
+            let listeners = await iris.getListeners(emitter.address);
+            expect(listeners.length).to.equal(2);
+
+            //fund contracts
+            await listener.connect(owner).fund({ value: ethers.utils.parseEther("6.0") });
+            expect(await ethers.provider.getBalance(listener.address)).to.equal(ethers.utils.parseEther("6.0"));
+            await listener2.connect(owner).fund({ value: ethers.utils.parseEther("6.0") });
+            expect(await ethers.provider.getBalance(listener2.address)).to.equal(ethers.utils.parseEther("6.0"));
+            
+            const receiverAddress = await receiver.getAddress();
+            await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
+            // will receive 2 eth more in a total of 4.
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10004.0"));
+
+            // adding one more listener
+
+            // fund contract
+            await listener3.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
+            expect(await ethers.provider.getBalance(listener3.address)).to.equal(ethers.utils.parseEther("2.0"));
+
+            await iris.setListener(emitter.address, listener3.address);
+
+            listeners = await iris.getListeners(emitter.address);
+            
+            expect(listeners.length).to.equal(3);
+
+            await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
+            // will receive 3 eth more in a total of 7.
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10007.0"));
+
+            // REMOVING 1 LISTENER
+
+            await iris.removeChannelListener(emitter.address, listener2.address);
+            
+            listeners = await iris.getListeners(emitter.address);
+            
+            expect(listeners.length).to.equal(2);
+
+            await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
+            // will receive 2 eth more in a total of 9.
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
+        })
     });
     
     
