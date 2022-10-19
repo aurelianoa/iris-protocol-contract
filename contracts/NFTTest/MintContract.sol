@@ -24,7 +24,9 @@ contract MintContract is ERC721A, Emitter {
 
     function mint(uint256 qty) external {
         _mint(msg.sender, qty);
+      
         broadcast(channel, "tokenMinted", abi.encode(msg.sender, qty));
+        broadcast(channel, "purchaseMade", abi.encode(msg.sender, 1 ether));
     }
     
 }
