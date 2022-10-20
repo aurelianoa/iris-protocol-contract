@@ -2,9 +2,8 @@
 pragma solidity ^0.8.9;
 import "./IEmitter.sol";
 import "../channel/IChannel.sol";
-import "@openzeppelin/contracts/utils/introspection/ERC165.sol";
 
-abstract contract Emitter is IEmitter, ERC165 {
+abstract contract Emitter is IEmitter {
 
     function broadcast(address _channel, string memory eventIndex) public {
         require(_channel != address(0), "not supported channel");
@@ -30,10 +29,7 @@ abstract contract Emitter is IEmitter, ERC165 {
         channel.broadcast(eventIndex, data, message);
     }
 
-    /**
-     * @dev See {IERC165-supportsInterface}.
-     */
-    function supportsInterface(bytes4 interfaceId) public view virtual override(ERC165, IERC165) returns (bool) {
-        return interfaceId == type(IEmitter).interfaceId || super.supportsInterface(interfaceId);
+    function supportsIEmitterInterface(bytes4 interfaceId) public view virtual returns (bool) {
+        return interfaceId == type(IEmitter).interfaceId;
     }
 }

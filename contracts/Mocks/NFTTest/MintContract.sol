@@ -12,12 +12,6 @@ contract MintContract is ERC721A, Emitter {
         ERC721A("test mint", "TESTMINT")
         {}
 
-
-    /// @notice when handling muliple interfaces
-    function supportsInterface(bytes4 interfaceId) public view virtual override(ERC721A, Emitter) returns (bool) {
-        return super.supportsInterface(interfaceId);
-    }
-
     function setChannel(address _channel) external {
         channel = _channel;
     }

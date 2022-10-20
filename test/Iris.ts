@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
 import { Signer } from "ethers";
-import {Iris, EmitterTest, ListenerTest} from "../typechain-types/contracts";
+import {Iris, EmitterTest, ListenerTest} from "../typechain-types";
 
 describe("Iris protocol", function () {
     let owner: Signer;

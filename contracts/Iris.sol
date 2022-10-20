@@ -18,7 +18,7 @@ contract Iris is IChannel {
 
     function setChannelStatus(address emitter, bool active) external {
         IEmitter emitterContract = IEmitter(emitter);
-        require(emitterContract.supportsInterface(type(IEmitter).interfaceId), "no IListener support");
+        require(emitterContract.supportsIEmitterInterface(type(IEmitter).interfaceId), "no IListener support");
 
         channel[emitter].active = active;
     }
@@ -26,19 +26,20 @@ contract Iris is IChannel {
     function setListener(address emitter, address listener) external {
         require(channel[emitter].active, "Emitter no active");
         IListener listenerContract = IListener(listener);
-        require(listenerContract.supportsInterface(type(IListener).interfaceId), "no IListener support");
+        require(listenerContract.supportsIListenerInterface(type(IListener).interfaceId), "no IListener support");
 
-        (bool found, uint256 found_index) = findInArray(channel[emitter].listeners, listener);
+        bool found = isInArray(channel[emitter].listeners, listener);
     
         if(!found) {
-                channel[emitter].listeners.push(listener);
+            channel[emitter].listeners.push(listener);
         }
     }
 
-    function removeChannelListener(address emitter, address listener)  external {
-        (bool found, uint256 index) = findInArray(channel[emitter].listeners, listener);
+    function removeChannelListener(address emitter, address listener) external {
+        address[] memory _listeners = channel[emitter].listeners;
+        uint256 index = findInArray(_listeners, listener);
         
-        require(found, "Listener not found");
+        require(index < _listeners.length, "Listener not found");
 
         removeFromArray(emitter, index);
     }
@@ -47,15 +48,15 @@ contract Iris is IChannel {
         require(listeners.length > 0, "Listeners must not be empty");
 
         IEmitter emitterContract = IEmitter(emitter);
-        require(emitterContract.supportsInterface(type(IEmitter).interfaceId), "no IEmitter support");
+        require(emitterContract.supportsIEmitterInterface(type(IEmitter).interfaceId), "no IEmitter support");
 
         uint256 i = 0;
         do {
             address _listener = listeners[i];
             IListener listenerContract = IListener(_listener);
-            require(listenerContract.supportsInterface(type(IListener).interfaceId), "no IListener support");
+            require(listenerContract.supportsIListenerInterface(type(IListener).interfaceId), "no IListener support");
 
-            (bool found, uint256 found_index) = findInArray(channel[emitter].listeners, _listener);
+            bool found = isInArray(channel[emitter].listeners, _listener);
             if(!found) {
                 channel[emitter].listeners.push(_listener);
             }
@@ -109,23 +110,24 @@ contract Iris is IChannel {
         return channel[emitter].listeners;
     }
 
-    function findInArray(address[] memory addresses, address lookUp) internal pure returns( bool, uint256 ) {
+    function findInArray(address[] memory addresses, address lookUp) internal pure returns(uint256) {
         uint256 i = 0;
-        bool found = false;
+        
         uint256 found_index = addresses.length; /// @notice set up out of bounds
 
-        if(addresses.length <= 0) return (false, found_index);
-
-        do {
+        while (i < addresses.length) {
             if(addresses[i] == lookUp) {
-                found = true;
                 found_index = i;
                 break;
             }
             unchecked { ++i; }
-        } while (i < addresses.length);
+        }
 
-        return (found, found_index);
+        return found_index;
+    }
+
+    function isInArray(address[] memory addresses, address lookUp) internal pure returns (bool) {
+        return findInArray(addresses, lookUp) < addresses.length;
     }
 
     function removeFromArray(address emitter, uint256 index) internal {

@@ -11,12 +11,6 @@ contract AirdropContract is ERC721A, Listener {
         ERC721A("Airdrop mint", "AIRDROP")
         {}
 
-
-    /// @notice when handling muliple interfaces
-    function supportsInterface(bytes4 interfaceId) public view virtual override(ERC721A, Listener) returns (bool) {
-        return super.supportsInterface(interfaceId);
-    }
-
     function onReceivedMessage(address sender, string memory eventIndex) internal override {
         if(compareIndex(eventIndex, "tokenMinted")){
             Message memory _lastMessage = lastMessages[sender];
