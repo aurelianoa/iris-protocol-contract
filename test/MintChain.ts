@@ -3,7 +3,7 @@ import { ethers } from "hardhat";
 import { Signer } from "ethers";
 import { Iris, MintContract, AirdropContract, ListenerTest } from "../typechain-types";
 
-describe.only("Mint and Airdrop Test", function () {
+describe("Mint and Airdrop Test", function () {
     let owner: Signer;
     let addr: Signer;
     let iris: Iris;
@@ -29,14 +29,14 @@ describe.only("Mint and Airdrop Test", function () {
         const listenerTestFactory = await ethers.getContractFactory("ListenerTest");
         listener = await listenerTestFactory.connect(owner).deploy();
         await listener.deployed();
-        
+
         await iris.setChannel(minter.address, [airdrop.address]);
     });
 
     it("Should receive the airdrop when mint", async function () {
 
         const holderAddress = await addr.getAddress();
-        await minter.setChannel(iris.address); 
+        await minter.setChannel(iris.address);
         await minter.connect(addr).mint(4);
 
         expect(await minter.ownerOf(0)).to.equal(holderAddress);
@@ -50,10 +50,10 @@ describe.only("Mint and Airdrop Test", function () {
     });
 
     it("Should Not receive the airdrop when mint", async function () {
-        
-        await minter.setChannel(iris.address); 
+
+        await minter.setChannel(iris.address);
         await minter.connect(addr).mint(1);
-        
+
         await expect(airdrop.ownerOf(0)).to.be.revertedWithCustomError(airdrop, "OwnerQueryForNonexistentToken");
     });
 
@@ -67,18 +67,18 @@ describe.only("Mint and Airdrop Test", function () {
         expect(await ethers.provider.getBalance(listener.address)).to.equal(ethers.utils.parseEther("2.0"));
 
         const listeners = await iris.getListeners(minter.address);
-        expect (listeners.length).to.equal(2);
+        expect(listeners.length).to.equal(2);
 
         // MINT
         await minter.connect(addr).mint(4);
-        
+
         /// received the airdrop
 
         expect(await airdrop.ownerOf(0)).to.equal(holderAddress);
-        
+
         /// received the ETH
         expect(await ethers.provider.getBalance(holderAddress)).to.greaterThanOrEqual(ethers.utils.parseEther("1000.9"));
-        
+
     });
 
 });
