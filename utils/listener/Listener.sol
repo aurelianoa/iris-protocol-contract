@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.9;
 import "./IListener.sol";
-import "@openzeppelin/contracts/utils/introspection/ERC165.sol";
 
-abstract contract Listener is IListener, ERC165 {
+abstract contract Listener is IListener {
 
     struct Message {
         string eventIndex;
@@ -43,11 +42,8 @@ abstract contract Listener is IListener, ERC165 {
         return (keccak256(abi.encodePacked((a))) == keccak256(abi.encodePacked((b))));
     }
 
-    /**
-     * @dev See {IERC165-supportsInterface}.
-     */
-    function supportsInterface(bytes4 interfaceId) public view virtual override(ERC165, IERC165) returns (bool) {
-        return interfaceId == type(IListener).interfaceId || super.supportsInterface(interfaceId);
+    function supportsIListenerInterface(bytes4 interfaceId) public view virtual returns (bool) {
+        return interfaceId == type(IListener).interfaceId;
     }
 }
 
