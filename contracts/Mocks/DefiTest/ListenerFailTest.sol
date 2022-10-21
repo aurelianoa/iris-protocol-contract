@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.9;
+
+import "../../../utils/listener/Listener.sol";
+
+contract ListenerFailTest is Listener {
+
+    error TransferError(address, uint256);
+
+    function getLastMessageWithData(address sender) external view returns (bool) {
+        Message memory _lastMessage = lastMessages[sender];
+        uint256 number;
+        string memory _string;
+        address _address;
+        (number, _string, _address) = abi.decode(_lastMessage.data, (uint256, string, address));
+
+        if(number == 100 && keccak256(abi.encodePacked((_string))) == keccak256(abi.encodePacked(("Hello world"))) &&  _address == sender) {
+            return true;
+        }
+        return false;
+    }
+
+    function getReceivedMessage(address sender) external view returns (string memory) {
+        Message memory _lastMessage = lastMessages[sender];
+        if(compareIndex(_lastMessage.eventIndex, "testIrisEvent")) {
+            return _lastMessage.message;
+        }
+
+        return "";
+    }
+
+    function fund() external payable {}
+
+    function onReceivedMessage(address sender, string memory eventIndex) internal view override {
+        if(compareIndex(eventIndex, "purchaseMade")){
+            Message memory _lastMessage = lastMessages[sender];
+            (address receiver, uint256 ammount) = abi.decode(_lastMessage.data, (address, uint256));
+
+            revert TransferError(receiver, ammount);
+        }
+    }
+}

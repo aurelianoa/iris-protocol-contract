@@ -19,6 +19,11 @@ contract Iris is IChannel {
     
     mapping (address => ChannelStruct) private channel;
 
+    /// Events
+
+    event Log(string message);
+    event LogBytes(bytes data);
+
     /// Errors
 
     error NoIListener(address listener);
@@ -106,34 +111,85 @@ contract Iris is IChannel {
 
     function broadcast(string memory eventIndex) external channelActive(msg.sender) {
         uint256 i = 0;
-        do {
-            IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex);
+
+        while(i < channel[msg.sender].listeners.length) {
+                       
+            if(channel[msg.sender].lazy) {
+                address _listener = channel[msg.sender].listeners[i];
+                try IListener(_listener).listen(msg.sender, eventIndex) {
+                    emit Log("Listener call succeded");
+                } catch {
+                    emit Log("Listener call failed");
+                }
+            } else {
+                IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex);
+            }
+
             unchecked { ++i; }
-        } while(i < channel[msg.sender].listeners.length);
+        }
     }
 
     function broadcast(string memory eventIndex, string memory message) external channelActive(msg.sender) {
         uint256 i = 0;
-        do {
-            IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, message);
+
+        while(i < channel[msg.sender].listeners.length) {
+        
+            if(channel[msg.sender].lazy) {
+                address _listener = channel[msg.sender].listeners[i];
+
+                try IListener(_listener).listen(msg.sender, eventIndex, message) {
+                    emit Log("Listener call succeded");
+                } catch {
+                    emit Log("Listener call failed");
+                }
+            } else {
+                IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, message);
+            }
+
             unchecked { ++i; }
-        } while(i < channel[msg.sender].listeners.length);
+        }
     }
 
     function broadcast(string memory eventIndex, bytes memory data, string memory message) external channelActive(msg.sender) {
         uint256 i = 0;
-        do {
-            IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data, message);
+
+        while(i < channel[msg.sender].listeners.length) {
+        
+            if(channel[msg.sender].lazy) {
+                address _listener = channel[msg.sender].listeners[i];
+
+                try IListener(_listener).listen(msg.sender, eventIndex, data, message) {
+                    emit Log("Listener call succeded");
+                } catch {
+                    emit Log("Listener call failed");
+                }
+            } else {
+                IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data, message);
+            }
+
             unchecked { ++i; }
-        } while(i < channel[msg.sender].listeners.length);
+        }
     }
 
     function broadcast(string memory eventIndex, bytes memory data) external channelActive(msg.sender) {
         uint256 i = 0;
-        do {
-            IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data);
+
+        while(i < channel[msg.sender].listeners.length) {
+        
+            if(channel[msg.sender].lazy) {
+                address _listener = channel[msg.sender].listeners[i];
+
+                try IListener(_listener).listen(msg.sender, eventIndex, data) {
+                    emit Log("Listener call succeded");
+                } catch {
+                    emit Log("Listener call failed");
+                }
+            } else {
+                IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data);
+            }
+
             unchecked { ++i; }
-        } while(i < channel[msg.sender].listeners.length);
+        }
     }
     
     function getListeners(address emitter) public view returns (address [] memory) {

@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
 import { Signer } from "ethers";
-import {Iris, EmitterTest, ListenerTest} from "../typechain-types";
+import {Iris, EmitterTest, ListenerTest, ListenerFailTest} from "../typechain-types";
 
 describe("Iris protocol", function () {
     let owner: Signer;
@@ -11,6 +11,8 @@ describe("Iris protocol", function () {
     let listener: ListenerTest;
     let listener2: ListenerTest;
     let listener3: ListenerTest;
+    let listener4: ListenerFailTest;
+
     
     beforeEach(async function () {
         [owner, receiver] = await ethers.getSigners();
@@ -151,6 +153,85 @@ describe("Iris protocol", function () {
             // will receive 2 eth more in a total of 9.
             expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
         })
+
+        it("Emitter must run with 0 listeners", async function () {
+            await iris.setChannel(emitter.address, [listener.address, listener2.address]);
+            await iris.setChannelStatus(emitter.address, true);
+            const receiverAddress = await receiver.getAddress();
+
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
+
+            let listeners = await iris.getListeners(emitter.address);
+            expect(listeners.length).to.equal(2);
+
+            //fund contracts
+            await listener.connect(owner).fund({ value: ethers.utils.parseEther("6.0") });
+            expect(await ethers.provider.getBalance(listener.address)).to.equal(ethers.utils.parseEther("6.0"));
+            await listener2.connect(owner).fund({ value: ethers.utils.parseEther("6.0") });
+            expect(await ethers.provider.getBalance(listener2.address)).to.equal(ethers.utils.parseEther("6.0"));
+
+            await iris.removeChannelListener(emitter.address, listener2.address);
+
+            listeners = await iris.getListeners(emitter.address);
+            expect(listeners.length).to.equal(1);
+
+            await iris.removeChannelListener(emitter.address, listener.address);
+
+            listeners = await iris.getListeners(emitter.address);
+            expect(listeners.length).to.equal(0);
+
+            const tx = await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
+            
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
+
+        });
+    });
+
+    describe("Lazy calls", async function () {
+        beforeEach(async function () {
+            const listenerFailTestFactory = await ethers.getContractFactory("ListenerFailTest");
+            listener4 = await listenerFailTestFactory.connect(owner).deploy();
+            await listener4.deployed();
+
+            await iris.setChannel(emitter.address, [listener.address, listener2.address, listener3.address, listener4.address]);
+            await iris.setChannelStatus(emitter.address, true);
+
+            //fund contracts
+            await listener.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
+            await listener2.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
+            await listener3.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
+            await listener4.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
+
+        });
+
+        it("Should revert the whole operation without lazy calls", async function () {
+            /// The lazy status is false by default
+
+            const receiverAddress = await receiver.getAddress();
+
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
+            
+            const tx = emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
+
+            await expect(tx).to.be.revertedWithCustomError(listener4, "TransferError").withArgs(receiverAddress, ethers.utils.parseEther("1.0"));
+            
+            /// The whole chain was reverted
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
+        });
+
+        it("should still run with errors on listeners using lazy calls", async function () {
+            const receiverAddress = await receiver.getAddress();
+
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
+
+            /// setting the lazy calls to true on the channel
+            await iris.setChannelLazyStatus(emitter.address, true);
+
+            const tx = await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
+
+            /// the whole call worked ignoring listener4 errors
+            expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10012.0"));
+        });
     });
     
     
