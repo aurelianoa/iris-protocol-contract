@@ -37,6 +37,7 @@ describe("Iris protocol", function () {
     });
 
     it("Listeners receives the desired message using the Iris Protocol Channel", async function () {
+        await iris.setChannelStatus(emitter.address, true);
         await emitter.testBroadcast(iris.address, "testIrisEvent", "This is a test message");
 
         expect(await listener.getReceivedMessage(emitter.address)).to.equal("This is a test message");
@@ -44,6 +45,7 @@ describe("Iris protocol", function () {
     });
 
     it("Listeners should receive the desired data", async function () {
+        await iris.setChannelStatus(emitter.address, true);
         await emitter.testBroadcastWithData(iris.address, "testIrisEvent");
 
         expect(await listener.getLastMessageWithData(emitter.address)).to.equal(true);
@@ -59,6 +61,8 @@ describe("Iris protocol", function () {
 
         
         const receiverAddress = await receiver.getAddress();
+        await iris.setChannelStatus(emitter.address, true);
+
         await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
         expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10002.0"));
     });
@@ -67,6 +71,7 @@ describe("Iris protocol", function () {
     describe("Restrictions", function () {
         beforeEach(async function () {
             await iris.setChannel(emitter.address, [listener.address, listener2.address]);
+            await iris.setChannelStatus(emitter.address, true);
         });
         it("Can't register same listener twice", async function () {
             await iris.setListener(emitter.address, listener2.address);
@@ -79,13 +84,14 @@ describe("Iris protocol", function () {
 
             await expect(emitter.testBroadcast(iris.address, "testIrisEvent", "This is a test message"))
             .to.be
-            .revertedWith("Channel no active");
+            .revertedWithCustomError(iris, "ChannelNotActive");
         })
     });
 
     describe("removing a listener", function () {
         beforeEach(async function () {
             await iris.setChannel(emitter.address, [listener.address, listener2.address]);
+            await iris.setChannelStatus(emitter.address, true);
         });
         it("Remove a listener", async function () {
             let listeners = await iris.getListeners(emitter.address);
@@ -101,6 +107,7 @@ describe("Iris protocol", function () {
 
         it("calls after listeners added and removed", async function () {
             await iris.setChannel(emitter.address, [listener.address, listener2.address]);
+            await iris.setChannelStatus(emitter.address, true);
 
             let listeners = await iris.getListeners(emitter.address);
             expect(listeners.length).to.equal(2);

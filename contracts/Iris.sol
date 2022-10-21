@@ -7,27 +7,66 @@ import "../utils/channel/IChannel.sol";
 
 contract Iris is IChannel {
 
-    //TODO: Remove listener
+    /// TODO: Extract the broadcast call using .call and bytes from the parametes
+    /// TODO: find a way using the string signature to extract the parameters
+    /// TODO: add try / catch as calling an external function
     
     struct ChannelStruct {
         address[] listeners;
         bool active;
+        bool lazy;
     }
     
     mapping (address => ChannelStruct) private channel;
 
-    function setChannelStatus(address emitter, bool active) external {
-        IEmitter emitterContract = IEmitter(emitter);
-        require(emitterContract.supportsIEmitterInterface(type(IEmitter).interfaceId), "no IListener support");
+    /// Errors
 
+    error NoIListener(address listener);
+    error NoIEmitter(address emitter);
+    error ChannelNotActive();
+
+    /// Modifiers
+
+    modifier listenerSupport(address listener) {
+        if(!isIListener(listener)) revert NoIListener(listener);
+        
+        _;
+    }
+
+    modifier emitterSupport(address emitter) {
+        if(!isIEmitter(emitter)) revert NoIEmitter(emitter);
+
+        _;
+    }
+
+    modifier channelActive(address emitter) {
+        if(!channel[emitter].active) revert ChannelNotActive();
+
+        _;
+    }
+
+    function isIListener(address listener) internal view returns (bool) {
+        IListener listenerContract = IListener(listener);
+        return listenerContract.supportsIListenerInterface(type(IListener).interfaceId);
+    }
+
+    function isIEmitter(address emitter) internal view returns (bool) {
+        IEmitter emitterContract = IEmitter(emitter);
+        return emitterContract.supportsIEmitterInterface(type(IEmitter).interfaceId);
+    }
+
+    function setChannelStatus(address emitter, bool active) external emitterSupport(emitter) {
+       
         channel[emitter].active = active;
     }
-    
-    function setListener(address emitter, address listener) external {
-        require(channel[emitter].active, "Emitter no active");
-        IListener listenerContract = IListener(listener);
-        require(listenerContract.supportsIListenerInterface(type(IListener).interfaceId), "no IListener support");
 
+    function setChannelLazyStatus(address emitter, bool lazy) external emitterSupport(emitter) {
+       
+        channel[emitter].lazy = lazy;
+    }
+    
+    function setListener(address emitter, address listener) external listenerSupport(listener) channelActive(emitter) {
+        
         bool found = isInArray(channel[emitter].listeners, listener);
     
         if(!found) {
@@ -44,17 +83,14 @@ contract Iris is IChannel {
         removeFromArray(emitter, index);
     }
 
-    function setChannel(address emitter, address[] memory listeners) external {
+    function setChannel(address emitter, address[] memory listeners) external emitterSupport(emitter) {
         require(listeners.length > 0, "Listeners must not be empty");
-
-        IEmitter emitterContract = IEmitter(emitter);
-        require(emitterContract.supportsIEmitterInterface(type(IEmitter).interfaceId), "no IEmitter support");
 
         uint256 i = 0;
         do {
             address _listener = listeners[i];
-            IListener listenerContract = IListener(_listener);
-            require(listenerContract.supportsIListenerInterface(type(IListener).interfaceId), "no IListener support");
+            
+            if(!isIListener(_listener)) revert NoIListener(_listener);
 
             bool found = isInArray(channel[emitter].listeners, _listener);
             if(!found) {
@@ -63,12 +99,12 @@ contract Iris is IChannel {
             unchecked { ++i; }
         } while(i < listeners.length);
 
-        channel[emitter].active = true;
+        /// @dev initial status, Channel will be closed for security reasons
+        channel[emitter].active = false;
+        channel[emitter].lazy = false;
     }
 
-    function broadcast(string memory eventIndex) external {
-        require(channel[msg.sender].active, "Channel no active");
-
+    function broadcast(string memory eventIndex) external channelActive(msg.sender) {
         uint256 i = 0;
         do {
             IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex);
@@ -76,9 +112,7 @@ contract Iris is IChannel {
         } while(i < channel[msg.sender].listeners.length);
     }
 
-    function broadcast(string memory eventIndex, string memory message) external {
-        require(channel[msg.sender].active, "Channel no active");
-
+    function broadcast(string memory eventIndex, string memory message) external channelActive(msg.sender) {
         uint256 i = 0;
         do {
             IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, message);
@@ -86,9 +120,7 @@ contract Iris is IChannel {
         } while(i < channel[msg.sender].listeners.length);
     }
 
-    function broadcast(string memory eventIndex, bytes memory data, string memory message) external {
-        require(channel[msg.sender].active, "Channel no active");
-
+    function broadcast(string memory eventIndex, bytes memory data, string memory message) external channelActive(msg.sender) {
         uint256 i = 0;
         do {
             IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data, message);
@@ -96,16 +128,14 @@ contract Iris is IChannel {
         } while(i < channel[msg.sender].listeners.length);
     }
 
-    function broadcast(string memory eventIndex, bytes memory data) external {
-        require(channel[msg.sender].active, "Channel no active");
-
+    function broadcast(string memory eventIndex, bytes memory data) external channelActive(msg.sender) {
         uint256 i = 0;
         do {
             IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data);
             unchecked { ++i; }
         } while(i < channel[msg.sender].listeners.length);
     }
-
+    
     function getListeners(address emitter) public view returns (address [] memory) {
         return channel[emitter].listeners;
     }
