@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.9;
+pragma solidity ^0.8.17;
 import "../utils/listener/Listener.sol";
 import "../utils/listener/IListener.sol";
 import "../utils/emitter/IEmitter.sol";
 import "../utils/channel/IChannel.sol";
 
+///document all the functions
+
 contract Iris is IChannel {
 
-    /// TODO: Extract the broadcast call using .call and bytes from the parametes
-    /// TODO: find a way using the string signature to extract the parameters
-    /// TODO: add try / catch as calling an external function
-    
     struct ChannelStruct {
         address[] listeners;
         bool active;
@@ -50,26 +48,41 @@ contract Iris is IChannel {
         _;
     }
 
+    /// Check if the contract supports the IListener interface
+    /// @param listener The address of the listener contract
+    /// @return true if the contract supports the IListener interface
     function isIListener(address listener) internal view returns (bool) {
         IListener listenerContract = IListener(listener);
         return listenerContract.supportsIListenerInterface(type(IListener).interfaceId);
     }
 
+    /// Check if the contract supports the IEmitter interface
+    /// @param emitter The address of the emitter contract
+    /// @return true if the contract supports the IEmitter interface
     function isIEmitter(address emitter) internal view returns (bool) {
         IEmitter emitterContract = IEmitter(emitter);
         return emitterContract.supportsIEmitterInterface(type(IEmitter).interfaceId);
     }
 
+    /// Set Channel Status
+    /// @param emitter the emmiter contract address
+    /// @param active the channel status
     function setChannelStatus(address emitter, bool active) external emitterSupport(emitter) {
        
         channel[emitter].active = active;
     }
 
+    /// Set Channel Lazy Status
+    /// @param emitter the emmiter contract address
+    /// @param lazy the channel lazy status
     function setChannelLazyStatus(address emitter, bool lazy) external emitterSupport(emitter) {
        
         channel[emitter].lazy = lazy;
     }
     
+    /// Set Channel Listener
+    /// @param emitter the emmiter contract address
+    /// @param listener the listener contract address
     function setListener(address emitter, address listener) external listenerSupport(listener) channelActive(emitter) {
         
         bool found = isInArray(channel[emitter].listeners, listener);
@@ -107,68 +120,6 @@ contract Iris is IChannel {
         /// @dev initial status, Channel will be closed for security reasons
         channel[emitter].active = false;
         channel[emitter].lazy = false;
-    }
-
-    function broadcast(string memory eventIndex) external channelActive(msg.sender) {
-        uint256 i = 0;
-
-        while(i < channel[msg.sender].listeners.length) {
-                       
-            if(channel[msg.sender].lazy) {
-                address _listener = channel[msg.sender].listeners[i];
-                try IListener(_listener).listen(msg.sender, eventIndex) {
-                    emit Log("Listener call succeded");
-                } catch {
-                    emit Log("Listener call failed");
-                }
-            } else {
-                IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex);
-            }
-
-            unchecked { ++i; }
-        }
-    }
-
-    function broadcast(string memory eventIndex, string memory message) external channelActive(msg.sender) {
-        uint256 i = 0;
-
-        while(i < channel[msg.sender].listeners.length) {
-        
-            if(channel[msg.sender].lazy) {
-                address _listener = channel[msg.sender].listeners[i];
-
-                try IListener(_listener).listen(msg.sender, eventIndex, message) {
-                    emit Log("Listener call succeded");
-                } catch {
-                    emit Log("Listener call failed");
-                }
-            } else {
-                IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, message);
-            }
-
-            unchecked { ++i; }
-        }
-    }
-
-    function broadcast(string memory eventIndex, bytes memory data, string memory message) external channelActive(msg.sender) {
-        uint256 i = 0;
-
-        while(i < channel[msg.sender].listeners.length) {
-        
-            if(channel[msg.sender].lazy) {
-                address _listener = channel[msg.sender].listeners[i];
-
-                try IListener(_listener).listen(msg.sender, eventIndex, data, message) {
-                    emit Log("Listener call succeded");
-                } catch {
-                    emit Log("Listener call failed");
-                }
-            } else {
-                IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data, message);
-            }
-
-            unchecked { ++i; }
-        }
     }
 
     function broadcast(string memory eventIndex, bytes memory data) external channelActive(msg.sender) {

@@ -38,14 +38,6 @@ describe("Iris protocol", function () {
         await iris.setChannel(emitter.address, [listener.address, listener2.address]);
     });
 
-    it("Listeners receives the desired message using the Iris Protocol Channel", async function () {
-        await iris.setChannelStatus(emitter.address, true);
-        await emitter.testBroadcast(iris.address, "testIrisEvent", "This is a test message");
-
-        expect(await listener.getReceivedMessage(emitter.address)).to.equal("This is a test message");
-        expect(await listener2.getReceivedMessage(emitter.address)).to.equal("This is a test message");
-    });
-
     it("Listeners should receive the desired data", async function () {
         await iris.setChannelStatus(emitter.address, true);
         await emitter.testBroadcastWithData(iris.address, "testIrisEvent");
@@ -84,7 +76,7 @@ describe("Iris protocol", function () {
         it("Can't send message if channel is closed", async function () {
             await iris.setChannelStatus(emitter.address, false);
 
-            await expect(emitter.testBroadcast(iris.address, "testIrisEvent", "This is a test message"))
+            await expect(emitter.testBroadcast(iris.address, "testIrisEvent"))
             .to.be
             .revertedWithCustomError(iris, "ChannelNotActive");
         })

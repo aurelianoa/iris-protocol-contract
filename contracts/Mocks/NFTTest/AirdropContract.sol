@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.9;
+pragma solidity ^0.8.17;
 
 import "erc721a/contracts/ERC721A.sol";
 import "../../../utils/listener/Listener.sol";
@@ -12,7 +12,7 @@ contract AirdropContract is ERC721A, Listener {
         {}
 
     function onReceivedMessage(address sender, string memory eventIndex) internal override {
-        if(compareIndex(eventIndex, "tokenMinted")){
+        if(compareIndex(eventIndex, "tokenMinted")) {
             Message memory _lastMessage = lastMessages[sender];
             (address receiver, uint256 qty) = abi.decode(_lastMessage.data, (address, uint256));
             if(qty > 2) {

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.9;
+pragma solidity ^0.8.17;
 
 import "../../../utils/emitter/Emitter.sol";
 
 contract EmitterTest is Emitter {
     
-    function testBroadcast(address channel, string memory eventIndex, string memory message) external {
-        super.broadcast(channel, eventIndex, message);
+    function testBroadcast(address channel, string memory eventIndex) external {
+        super.broadcast(channel, eventIndex, "");
     }
 
     function testBroadcastWithData(address channel, string memory eventIndex) external {

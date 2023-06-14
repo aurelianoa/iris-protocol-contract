@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.9;
+pragma solidity ^0.8.17;
 
 import "../../../utils/listener/Listener.sol";
 
@@ -21,7 +21,9 @@ contract ListenerTest is Listener {
     function getReceivedMessage(address sender) external view returns (string memory) {
         Message memory _lastMessage = lastMessages[sender];
         if(compareIndex(_lastMessage.eventIndex, "testIrisEvent")) {
-            return _lastMessage.message;
+            string memory _string;
+            (_string) = abi.decode(_lastMessage.data, (string));
+            return _string;
         }
 
         return "";
