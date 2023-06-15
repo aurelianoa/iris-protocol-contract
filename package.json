@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@openzeppelin/contracts": "^4.7.3",
+    "@privylabs/authorized": "^1.1.0",
     "erc721a": "^4.2.3"
   }
 }

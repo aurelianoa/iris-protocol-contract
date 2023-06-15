@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.17;
 
-contract Paymentgateway {
+import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
+import { IChannel } from "../utils/channel/IChannel.sol";
+
+contract Gateway is Authorized {
 
     /// struct to store plan's info
     struct Plan {
@@ -27,7 +30,27 @@ contract Paymentgateway {
     /// Errors
     error PlanDoesNotExist();
     error PlanNotActive();
+    error SubscriptionExpired();
     error AlreadySubscribedToCurrentActivePlan();
+
+    /// modifiers
+    modifier planExists(string memory planId) {
+        if(!plans[planId].active) revert PlanDoesNotExist();
+
+        _;
+    }
+
+    modifier onlyActiveSubscription(string memory planId, address susbcriber) {
+        if(!subscriptions[susbcriber][planId].active) revert PlanNotActive();
+        if(checkUsageLeft(planId, susbcriber) <= 0) revert SubscriptionExpired();
+
+        _;
+    }
+
+    modifier updateSubscriptionUsage(string memory planId, address susbcriber) {
+        _;
+        subscriptions[susbcriber][planId].usage += 1;
+    }
 
     /// Admin functions
 
@@ -36,7 +59,7 @@ contract Paymentgateway {
     /// @param price The price of the plan
     /// @param channel The address of the channel
     /// @param channelsQty The number of channels of the plan
-    function createPlan(string memory planId, uint256 price, address channel, uint256 channelsQty) external {
+    function createPlan(string memory planId, uint256 price, address channel, uint256 channelsQty) external onlyOwnerOrAuthorizedAdmin {
         plans[planId] = Plan(price, channel, channelsQty, true);
     }
 
@@ -50,7 +73,7 @@ contract Paymentgateway {
     /// external function to update a plan's price
     /// @param planId The id of the plan
     /// @param price The new price of the plan
-    function updatePlanPrice(string memory planId, uint256 price) external {
+    function updatePlanPrice(string memory planId, uint256 price) external onlyOwnerOrAuthorizedAdmin {
         Plan memory plan = plans[planId];
         /// update the plan object
         plan.price = price;
@@ -60,7 +83,7 @@ contract Paymentgateway {
     /// external function to update a plan's channels quantity
     /// @param planId The id of the plan
     /// @param channelsQty The new channels quantity of the plan
-    function updatePlanChannelsQty(string memory planId, uint256 channelsQty) external {
+    function updatePlanChannelsQty(string memory planId, uint256 channelsQty) external onlyOwnerOrAuthorizedAdmin {
         Plan memory plan = plans[planId];
         /// update the plan object
         plan.channelsQty = channelsQty;
@@ -70,7 +93,7 @@ contract Paymentgateway {
     /// external function to update a plan's status
     /// @param planId The id of the plan
     /// @param active The new status of the plan
-    function updatePlanStatus(string memory planId, bool active) external {
+    function updatePlanStatus(string memory planId, bool active) external onlyAuthorizedOperator {
         Plan memory plan = plans[planId];
         /// update the plan object
         plan.active = active;
@@ -128,6 +151,64 @@ contract Paymentgateway {
         
         /// cancel the subscription
         subscriptions[msg.sender][planId].active = false;
+    }
+
+    /// Create a channel on Iris contract
+    /// @param planId The id of the plan
+    /// @param emitter The address of the emitter
+    /// @param listeners The addresses of the listeners
+    function createChannel(string memory planId, address emitter, address[] memory listeners) onlyActiveSubscription(planId, msg.sender) updateSubscriptionUsage(planId, msg.sender) external {
+        /// get the plan by planId
+        Plan memory plan = plans[planId];
+        /// check that the plan exists
+        if(plan.price == 0) revert PlanDoesNotExist();
+        /// check that the plan is active
+        if(!plan.active) revert PlanNotActive();
+        /// check that the user is subscribed to the current active plan
+        if(!subscriptions[msg.sender][planId].active) revert AlreadySubscribedToCurrentActivePlan();
+        /// check if there's usage left
+        if(checkUsageLeft(planId, msg.sender) <= 0) revert SubscriptionExpired();
+
+        IChannel channel = IChannel(plan.channel);
+
+        /// create the channel
+        channel.setChannel(emitter, listeners);
+    }
+
+    function setChannelStatus(string memory planId, address emitter, bool active) external onlyActiveSubscription(planId, msg.sender) {
+        /// get the plan by planId
+        Plan memory plan = plans[planId];
+        /// check that the plan exists
+        if(plan.price == 0) revert PlanDoesNotExist();
+        /// check that the plan is active
+        if(!plan.active) revert PlanNotActive();
+        /// check that the user is subscribed to the current active plan
+        if(!subscriptions[msg.sender][planId].active) revert AlreadySubscribedToCurrentActivePlan();
+        /// check if there's usage left
+        if(checkUsageLeft(planId, msg.sender) <= 0) revert SubscriptionExpired();
+
+        IChannel channel = IChannel(plan.channel);
+
+        /// create the channel
+        channel.setChannelStatus(emitter, active);
+    }
+
+    function setChannelLazyStatus(string memory planId, address emitter, bool lazy) external onlyActiveSubscription(planId, msg.sender){
+        /// get the plan by planId
+        Plan memory plan = plans[planId];
+        /// check that the plan exists
+        if(plan.price == 0) revert PlanDoesNotExist();
+        /// check that the plan is active
+        if(!plan.active) revert PlanNotActive();
+        /// check that the user is subscribed to the current active plan
+        if(!subscriptions[msg.sender][planId].active) revert AlreadySubscribedToCurrentActivePlan();
+        /// check if there's usage left
+        if(checkUsageLeft(planId, msg.sender) <= 0) revert SubscriptionExpired();
+
+        IChannel channel = IChannel(plan.channel);
+
+        /// create the channel
+        channel.setChannelLazyStatus(emitter, lazy);
     }
 
 }

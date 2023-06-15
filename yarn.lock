@@ -723,6 +723,11 @@
   resolved "https://registry.yarnpkg.com/@openzeppelin/contracts/-/contracts-4.7.3.tgz#939534757a81f8d69cc854c7692805684ff3111e"
   integrity sha512-dGRS0agJzu8ybo44pCIf3xBaPQN/65AIXNgK8+4gzKd5kbvlqyxryUYVLJv7fK98Seyd2hDZzVEHSWAh0Bt1Yw==
 
+"@privylabs/authorized@^1.1.0":
+  version "1.1.0"
+  resolved "https://registry.yarnpkg.com/@privylabs/authorized/-/authorized-1.1.0.tgz#be2b93426da89dc3ae511dc59ced1e84b9ca214a"
+  integrity sha512-xLy3WS2Wyy55ZvqM05JM98KRId+dG0WfoX0Ebsyx9e/2WC9St/+UQGqnAXQxRmmQV6bms99ifaEapP+4VWUF1g==
+
 "@scure/base@~1.1.0":
   version "1.1.1"
   resolved "https://registry.yarnpkg.com/@scure/base/-/base-1.1.1.tgz#ebb651ee52ff84f420097055f4bf46cfba403938"

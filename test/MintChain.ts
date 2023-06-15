@@ -5,6 +5,7 @@ import { Iris, MintContract, AirdropContract, ListenerTest } from "../typechain-
 
 describe("Mint and Airdrop Test", function () {
     let owner: Signer;
+    let operator: Signer;
     let addr: Signer;
     let iris: Iris;
     let minter: MintContract;
@@ -12,7 +13,7 @@ describe("Mint and Airdrop Test", function () {
     let listener: ListenerTest;
 
     beforeEach(async function () {
-        [owner, addr] = await ethers.getSigners();
+        [owner, operator, addr] = await ethers.getSigners();
 
         const irisFactory = await ethers.getContractFactory("Iris");
         iris = await irisFactory.connect(owner).deploy();
@@ -30,8 +31,13 @@ describe("Mint and Airdrop Test", function () {
         listener = await listenerTestFactory.connect(owner).deploy();
         await listener.deployed();
 
-        await iris.setChannel(minter.address, [airdrop.address]);
-        await iris.setChannelStatus(minter.address, true);
+        const ownerAddress = await owner.getAddress();
+        const operatorAddress = await operator.getAddress();
+        await iris.connect(owner).setAuthorizedAdmin(ownerAddress, true);
+        await iris.connect(owner).setAuthorizedOperator(operatorAddress, true);
+
+        await iris.connect(operator).setChannel(minter.address, [airdrop.address]);
+        await iris.connect(operator).setChannelStatus(minter.address, true);
     });
 
     it("Should receive the airdrop when mint", async function () {
@@ -59,7 +65,7 @@ describe("Mint and Airdrop Test", function () {
     });
 
     it("Should recieve and airdrop and some eth", async function () {
-        await iris.setListener(minter.address, listener.address);
+        await iris.connect(operator).setListener(minter.address, listener.address);
         await minter.setChannel(iris.address);
         const holderAddress = await addr.getAddress();
 

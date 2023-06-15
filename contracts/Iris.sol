@@ -1,13 +1,40 @@
 // SPDX-License-Identifier: UNLICENSED
+
+/*
+'####:'########::'####::'######::                   
+. ##:: ##.... ##:. ##::'##... ##:                   
+: ##:: ##:::: ##:: ##:: ##:::..::                   
+: ##:: ########::: ##::. ######::                   
+: ##:: ##.. ##:::: ##:::..... ##:                   
+: ##:: ##::. ##::: ##::'##::: ##:                   
+'####: ##:::. ##:'####:. ######::                   
+....::..:::::..::....:::......:::                   
+'########::'########::'########::'######::'##:::::::
+ ##.... ##: ##.... ##:... ##..::'##... ##: ##:::::::
+ ##:::: ##: ##:::: ##:::: ##:::: ##:::..:: ##:::::::
+ ########:: ########::::: ##:::: ##::::::: ##:::::::
+ ##.....::: ##.. ##:::::: ##:::: ##::::::: ##:::::::
+ ##:::::::: ##::. ##::::: ##:::: ##::: ##: ##:::::::
+ ##:::::::: ##:::. ##:::: ##::::. ######:: ########:
+..:::::::::..:::::..:::::..::::::......:::........:: 
+ */
+
+/// @title Iris Protocol
+/// @notice Iris is a protocol that allows you to create a channel between two contracts
+/// @author aurelianoa.eth | @aurealarcon | Copilot (Github) `Thanks bro`
+/// @dev This contract is the main contract of the Iris protocol
+
 pragma solidity ^0.8.17;
 import "../utils/listener/Listener.sol";
 import "../utils/listener/IListener.sol";
 import "../utils/emitter/IEmitter.sol";
 import "../utils/channel/IChannel.sol";
 
+import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
+
 ///document all the functions
 
-contract Iris is IChannel {
+contract Iris is IChannel, Authorized {
 
     struct ChannelStruct {
         address[] listeners;
@@ -67,7 +94,7 @@ contract Iris is IChannel {
     /// Set Channel Status
     /// @param emitter the emmiter contract address
     /// @param active the channel status
-    function setChannelStatus(address emitter, bool active) external emitterSupport(emitter) {
+    function setChannelStatus(address emitter, bool active) external emitterSupport(emitter) onlyAuthorizedOperator {
        
         channel[emitter].active = active;
     }
@@ -75,7 +102,7 @@ contract Iris is IChannel {
     /// Set Channel Lazy Status
     /// @param emitter the emmiter contract address
     /// @param lazy the channel lazy status
-    function setChannelLazyStatus(address emitter, bool lazy) external emitterSupport(emitter) {
+    function setChannelLazyStatus(address emitter, bool lazy) external emitterSupport(emitter) onlyAuthorizedOperator {
        
         channel[emitter].lazy = lazy;
     }
@@ -83,7 +110,7 @@ contract Iris is IChannel {
     /// Set Channel Listener
     /// @param emitter the emmiter contract address
     /// @param listener the listener contract address
-    function setListener(address emitter, address listener) external listenerSupport(listener) channelActive(emitter) {
+    function setListener(address emitter, address listener) external listenerSupport(listener) channelActive(emitter) onlyAuthorizedOperator {
         
         bool found = isInArray(channel[emitter].listeners, listener);
     
@@ -95,7 +122,7 @@ contract Iris is IChannel {
     /// Remove channel listener
     /// @param emitter the emmiter contract address
     /// @param listener the listener contract address
-    function removeChannelListener(address emitter, address listener) external {
+    function removeChannelListener(address emitter, address listener) external onlyAuthorizedOperator {
         address[] memory _listeners = channel[emitter].listeners;
         uint256 index = findInArray(_listeners, listener);
         
@@ -107,7 +134,7 @@ contract Iris is IChannel {
     /// Set channel info
     /// @param emitter the emmiter contract address
     /// @param listeners the listeners contract addresses
-    function setChannel(address emitter, address[] memory listeners) external emitterSupport(emitter) {
+    function setChannel(address emitter, address[] memory listeners) external emitterSupport(emitter) onlyAuthorizedOperator {
         require(listeners.length > 0, "Listeners must not be empty");
 
         uint256 i = 0;
