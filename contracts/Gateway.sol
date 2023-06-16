@@ -30,6 +30,7 @@ contract Gateway is Authorized {
     /// Errors
     error PlanDoesNotExist();
     error PlanNotActive();
+    error SubscriptionNotActive();
     error SubscriptionExpired();
     error AlreadySubscribedToCurrentActivePlan();
 
@@ -41,8 +42,14 @@ contract Gateway is Authorized {
     }
 
     modifier onlyActiveSubscription(string memory planId, address susbcriber) {
-        if(!subscriptions[susbcriber][planId].active) revert PlanNotActive();
+        if(!subscriptions[susbcriber][planId].active) revert SubscriptionNotActive();
         if(checkUsageLeft(planId, susbcriber) <= 0) revert SubscriptionExpired();
+
+        _;
+    }
+
+    modifier onlySubscribed(string memory planId, address susbcriber) {
+        if(!subscriptions[susbcriber][planId].active) revert SubscriptionNotActive();
 
         _;
     }
@@ -146,11 +153,25 @@ contract Gateway is Authorized {
         if(plan.price == 0) revert PlanDoesNotExist();
         /// check that the plan is active
         if(!plan.active) revert PlanNotActive();
-        /// check that the user is subscribed to the current active plan
-        if(!subscriptions[msg.sender][planId].active) revert AlreadySubscribedToCurrentActivePlan();
+        /// check that the subscription is already inactive
+        if(!subscriptions[msg.sender][planId].active) revert SubscriptionNotActive();
         
         /// cancel the subscription
         subscriptions[msg.sender][planId].active = false;
+    }
+
+    /// function to reactivate a subscription
+    /// @param planId The id of the plan
+    function reactivateSubscription(string memory planId) external {
+        /// get the plan by planId
+        Plan memory plan = plans[planId];
+        /// check that the plan exists
+        if(plan.price == 0) revert PlanDoesNotExist();
+        /// check that the subscription is already active
+        if(keccak256(abi.encodePacked((subscriptions[msg.sender][planId].planId))) != keccak256(abi.encodePacked((planId)))) revert SubscriptionNotActive();
+
+        /// reactivate the subscription
+        subscriptions[msg.sender][planId].active = true;
     }
 
     /// Create a channel on Iris contract
@@ -159,13 +180,9 @@ contract Gateway is Authorized {
     /// @param listeners The addresses of the listeners
     function createChannel(string memory planId, address emitter, address[] memory listeners) onlyActiveSubscription(planId, msg.sender) updateSubscriptionUsage(planId, msg.sender) external {
         /// get the plan by planId
-        Plan memory plan = plans[planId];
-        /// check that the plan exists
-        if(plan.price == 0) revert PlanDoesNotExist();
-        /// check that the plan is active
-        if(!plan.active) revert PlanNotActive();
+        Plan memory plan = subscriptions[msg.sender][planId].plan;
         /// check that the user is subscribed to the current active plan
-        if(!subscriptions[msg.sender][planId].active) revert AlreadySubscribedToCurrentActivePlan();
+        if(!plan.active) revert AlreadySubscribedToCurrentActivePlan();
         /// check if there's usage left
         if(checkUsageLeft(planId, msg.sender) <= 0) revert SubscriptionExpired();
 
@@ -175,7 +192,7 @@ contract Gateway is Authorized {
         channel.setChannel(emitter, listeners);
     }
 
-    function setChannelStatus(string memory planId, address emitter, bool active) external onlyActiveSubscription(planId, msg.sender) {
+    function setChannelStatus(string memory planId, address emitter, bool active) external onlySubscribed(planId, msg.sender) {
         /// get the plan by planId
         Plan memory plan = plans[planId];
         /// check that the plan exists
@@ -193,7 +210,7 @@ contract Gateway is Authorized {
         channel.setChannelStatus(emitter, active);
     }
 
-    function setChannelLazyStatus(string memory planId, address emitter, bool lazy) external onlyActiveSubscription(planId, msg.sender){
+    function setChannelLazyStatus(string memory planId, address emitter, bool lazy) external onlySubscribed(planId, msg.sender){
         /// get the plan by planId
         Plan memory plan = plans[planId];
         /// check that the plan exists
