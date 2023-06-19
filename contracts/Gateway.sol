@@ -1,4 +1,13 @@
 // SPDX-License-Identifier: UNLICENSED
+
+/*
+    Gateway Contract
+*/
+/// @title Gateway Contract
+/// @author @aurealarcon aurelianoa.eth
+/// @notice The contract responsible to manage subscriptions
+
+
 pragma solidity ^0.8.17;
 
 import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
@@ -107,13 +116,11 @@ contract Gateway is Authorized {
         setPlan(planId, plan);
     }
 
-    /// TODO: Test if the plan change quantity of channels still affects the current susbcriptions
-
-    /// internal function to check the usage left of a plan in a susbcription
+    /// function to check the usage left of a plan in a susbcription
     /// @param planId The id of the plan
     /// @param susbcriber the address of the subscriber
     /// @return available channels are left
-    function checkUsageLeft(string memory planId, address susbcriber) internal view returns (uint256) {
+    function checkUsageLeft(string memory planId, address susbcriber) public view returns (uint256) {
         Subscription memory subscription = subscriptions[susbcriber][planId];
         /// reutrn 0 if the subscription is not active or doesn not exist
         if(!subscription.active) return 0;
@@ -192,6 +199,10 @@ contract Gateway is Authorized {
         channel.setChannel(emitter, listeners);
     }
 
+    /// Set the channel status on Iris contract
+    /// @param planId the id of the plan
+    /// @param emitter the address of the emitter
+    /// @param active set the channel active or inactive
     function setChannelStatus(string memory planId, address emitter, bool active) external onlySubscribed(planId, msg.sender) {
         /// get the plan by planId
         Plan memory plan = plans[planId];
@@ -209,8 +220,12 @@ contract Gateway is Authorized {
         /// create the channel
         channel.setChannelStatus(emitter, active);
     }
-
-    function setChannelLazyStatus(string memory planId, address emitter, bool lazy) external onlySubscribed(planId, msg.sender){
+    
+    /// Set the channel lazy status on Iris contract
+    /// @param planId the id of the plan
+    /// @param emitter the address of the emitter
+    /// @param lazy set the channel lazy or not
+    function setChannelLazyStatus(string memory planId, address emitter, bool lazy) external onlySubscribed(planId, msg.sender) {
         /// get the plan by planId
         Plan memory plan = plans[planId];
         /// check that the plan exists
