@@ -2,7 +2,7 @@
 pragma solidity ^0.8.17;
 
 import "erc721a/contracts/ERC721A.sol";
-import "../../../utils/listener/Listener.sol";
+import { Listener } from "@aurelianoa/iris-channels/contracts/listener/Listener.sol";
 
 
 contract AirdropContract is ERC721A, Listener {

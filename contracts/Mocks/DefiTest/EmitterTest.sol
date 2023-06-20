@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.17;
 
-import "../../../utils/emitter/Emitter.sol";
+import { Emitter } from "@aurelianoa/iris-channels/contracts/emitter/Emitter.sol";
 
 contract EmitterTest is Emitter {
     

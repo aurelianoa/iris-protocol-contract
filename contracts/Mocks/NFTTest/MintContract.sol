@@ -2,7 +2,7 @@
 pragma solidity ^0.8.17;
 
 import "erc721a/contracts/ERC721A.sol";
-import "../../../utils/emitter/Emitter.sol";
+import { Emitter } from "@aurelianoa/iris-channels/contracts/emitter/Emitter.sol";
 
 contract MintContract is ERC721A, Emitter {
 

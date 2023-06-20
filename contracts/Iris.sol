@@ -25,10 +25,10 @@
 /// @dev This contract is the main contract of the Iris protocol
 
 pragma solidity ^0.8.17;
-import "../utils/listener/Listener.sol";
-import "../utils/listener/IListener.sol";
-import "../utils/emitter/IEmitter.sol";
-import "../utils/channel/IChannel.sol";
+import { Listener } from "@aurelianoa/iris-channels/contracts/listener/Listener.sol";
+import { IListener } from "@aurelianoa/iris-channels/contracts/listener/IListener.sol";
+import { IEmitter } from "@aurelianoa/iris-channels/contracts/emitter/IEmitter.sol";
+import { IChannel } from "@aurelianoa/iris-channels/contracts/channel/IChannel.sol";
 
 import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
 

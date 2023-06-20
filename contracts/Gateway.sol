@@ -11,7 +11,7 @@
 pragma solidity ^0.8.17;
 
 import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
-import { IChannel } from "../utils/channel/IChannel.sol";
+import { IChannel } from "@aurelianoa/iris-channels/contracts/channel/IChannel.sol";
 
 contract Gateway is Authorized {
 

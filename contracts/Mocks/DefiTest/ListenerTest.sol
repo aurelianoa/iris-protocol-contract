@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.17;
 
-import "../../../utils/listener/Listener.sol";
+import { Listener } from "@aurelianoa/iris-channels/contracts/listener/Listener.sol";
 
 contract ListenerTest is Listener {
 
