@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: MIT
 
 /*
     Gateway Contract
@@ -75,7 +75,7 @@ contract Gateway is Authorized {
     /// @param price The price of the plan
     /// @param channel The address of the channel
     /// @param channelsQty The number of channels of the plan
-    function createPlan(string memory planId, uint256 price, address channel, uint256 channelsQty) external onlyOwnerOrAuthorizedAdmin {
+    function createPlan(string memory planId, uint256 price, address channel, uint256 channelsQty) external onlyAuthorizedAdmin {
         plans[planId] = Plan(price, channel, channelsQty, true);
     }
 
@@ -89,7 +89,7 @@ contract Gateway is Authorized {
     /// external function to update a plan's price
     /// @param planId The id of the plan
     /// @param price The new price of the plan
-    function updatePlanPrice(string memory planId, uint256 price) external onlyOwnerOrAuthorizedAdmin {
+    function updatePlanPrice(string memory planId, uint256 price) external onlyAuthorizedAdmin {
         Plan memory plan = plans[planId];
         /// update the plan object
         plan.price = price;
@@ -99,7 +99,7 @@ contract Gateway is Authorized {
     /// external function to update a plan's channels quantity
     /// @param planId The id of the plan
     /// @param channelsQty The new channels quantity of the plan
-    function updatePlanChannelsQty(string memory planId, uint256 channelsQty) external onlyOwnerOrAuthorizedAdmin {
+    function updatePlanChannelsQty(string memory planId, uint256 channelsQty) external onlyAuthorizedAdmin {
         Plan memory plan = plans[planId];
         /// update the plan object
         plan.channelsQty = channelsQty;

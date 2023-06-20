@@ -724,9 +724,9 @@
     undici "^5.4.0"
 
 "@privylabs/authorized@^1.1.0":
-  version "1.1.0"
-  resolved "https://registry.yarnpkg.com/@privylabs/authorized/-/authorized-1.1.0.tgz#be2b93426da89dc3ae511dc59ced1e84b9ca214a"
-  integrity sha512-xLy3WS2Wyy55ZvqM05JM98KRId+dG0WfoX0Ebsyx9e/2WC9St/+UQGqnAXQxRmmQV6bms99ifaEapP+4VWUF1g==
+  version "1.2.0"
+  resolved "https://registry.yarnpkg.com/@privylabs/authorized/-/authorized-1.2.0.tgz#e2b6573c6e020076fce2cd958691e1717bb1ee21"
+  integrity sha512-Kt0NMapZB8cRN68yR+W1daO5hoD8Tq3Bj1Q2QGBmD+fK1PtmSsXvxgdSYQphO9tBTcwqDGVsYiInG2hYFeoWiA==
 
 "@scure/base@~1.1.0":
   version "1.1.1"

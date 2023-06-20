@@ -5,7 +5,6 @@ import {Iris, EmitterTest, ListenerTest, ListenerFailTest} from "../typechain-ty
 
 describe("Iris protocol", function () {
     let owner: Signer;
-    let operator: Signer;
     let receiver: Signer;
     let iris: Iris;
     let emitter: EmitterTest;
@@ -16,7 +15,7 @@ describe("Iris protocol", function () {
 
     
     beforeEach(async function () {
-        [owner, operator, receiver] = await ethers.getSigners();
+        [owner, receiver] = await ethers.getSigners();
 
         const irisFactory = await ethers.getContractFactory("Iris");
         iris = await irisFactory.connect(owner).deploy();
@@ -37,15 +36,12 @@ describe("Iris protocol", function () {
         await listener3.deployed();
         
         const ownerAddress = await owner.getAddress();
-        const operatorAddress = await operator.getAddress();
-        await iris.connect(owner).setAuthorizedAdmin(ownerAddress, true);
-        await iris.connect(owner).setAuthorizedOperator(operatorAddress, true);
 
-        await iris.connect(operator).setChannel(emitter.address, [listener.address, listener2.address]);
+        await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address]);
     });
 
     it("Listeners should receive the desired data", async function () {
-        await iris.connect(operator).setChannelStatus(emitter.address, true);
+        await iris.connect(owner).setChannelStatus(emitter.address, true);
         await emitter.testBroadcastWithData(iris.address, "testIrisEvent");
 
         expect(await listener.getLastMessageWithData(emitter.address)).to.equal(true);
@@ -61,7 +57,7 @@ describe("Iris protocol", function () {
 
         
         const receiverAddress = await receiver.getAddress();
-        await iris.connect(operator).setChannelStatus(emitter.address, true);
+        await iris.connect(owner).setChannelStatus(emitter.address, true);
 
         await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
         expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10002.0"));
@@ -70,17 +66,17 @@ describe("Iris protocol", function () {
     
     describe("Restrictions", function () {
         beforeEach(async function () {
-            await iris.connect(operator).setChannel(emitter.address, [listener.address, listener2.address]);
-            await iris.connect(operator).setChannelStatus(emitter.address, true);
+            await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address]);
+            await iris.connect(owner).setChannelStatus(emitter.address, true);
         });
         it("Can't register same listener twice", async function () {
-            await iris.connect(operator).setListener(emitter.address, listener2.address);
+            await iris.connect(owner).setListener(emitter.address, listener2.address);
 
             const listeners = await iris.getListeners(emitter.address);
             expect(listeners.length).to.equal(2);
         });
         it("Can't send message if channel is closed", async function () {
-            await iris.connect(operator).setChannelStatus(emitter.address, false);
+            await iris.connect(owner).setChannelStatus(emitter.address, false);
 
             await expect(emitter.testBroadcast(iris.address, "testIrisEvent"))
             .to.be
@@ -90,14 +86,14 @@ describe("Iris protocol", function () {
 
     describe("Removing a listener", function () {
         beforeEach(async function () {
-            await iris.connect(operator).setChannel(emitter.address, [listener.address, listener2.address]);
-            await iris.connect(operator).setChannelStatus(emitter.address, true);
+            await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address]);
+            await iris.connect(owner).setChannelStatus(emitter.address, true);
         });
         it("Remove a listener", async function () {
             let listeners = await iris.getListeners(emitter.address);
             expect(listeners.length).to.equal(2);
             
-            await iris.connect(operator).removeChannelListener(emitter.address, listener.address);
+            await iris.connect(owner).removeChannelListener(emitter.address, listener.address);
 
             
             listeners = await iris.getListeners(emitter.address);
@@ -106,8 +102,8 @@ describe("Iris protocol", function () {
         });
 
         it("Calls after listeners added and removed", async function () {
-            await iris.connect(operator).setChannel(emitter.address, [listener.address, listener2.address]);
-            await iris.connect(operator).setChannelStatus(emitter.address, true);
+            await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address]);
+            await iris.connect(owner).setChannelStatus(emitter.address, true);
 
             let listeners = await iris.getListeners(emitter.address);
             expect(listeners.length).to.equal(2);
@@ -129,7 +125,7 @@ describe("Iris protocol", function () {
             await listener3.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
             expect(await ethers.provider.getBalance(listener3.address)).to.equal(ethers.utils.parseEther("2.0"));
 
-            await iris.connect(operator).setListener(emitter.address, listener3.address);
+            await iris.connect(owner).setListener(emitter.address, listener3.address);
 
             listeners = await iris.getListeners(emitter.address);
             
@@ -141,7 +137,7 @@ describe("Iris protocol", function () {
 
             // REMOVING 1 LISTENER
 
-            await iris.connect(operator).removeChannelListener(emitter.address, listener2.address);
+            await iris.connect(owner).removeChannelListener(emitter.address, listener2.address);
             
             listeners = await iris.getListeners(emitter.address);
             
@@ -153,8 +149,8 @@ describe("Iris protocol", function () {
         })
 
         it("Emitter must run with 0 listeners", async function () {
-            await iris.connect(operator).setChannel(emitter.address, [listener.address, listener2.address]);
-            await iris.connect(operator).setChannelStatus(emitter.address, true);
+            await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address]);
+            await iris.connect(owner).setChannelStatus(emitter.address, true);
             const receiverAddress = await receiver.getAddress();
 
             expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
@@ -168,12 +164,12 @@ describe("Iris protocol", function () {
             await listener2.connect(owner).fund({ value: ethers.utils.parseEther("6.0") });
             expect(await ethers.provider.getBalance(listener2.address)).to.equal(ethers.utils.parseEther("6.0"));
 
-            await iris.connect(operator).removeChannelListener(emitter.address, listener2.address);
+            await iris.connect(owner).removeChannelListener(emitter.address, listener2.address);
 
             listeners = await iris.getListeners(emitter.address);
             expect(listeners.length).to.equal(1);
 
-            await iris.connect(operator).removeChannelListener(emitter.address, listener.address);
+            await iris.connect(owner).removeChannelListener(emitter.address, listener.address);
 
             listeners = await iris.getListeners(emitter.address);
             expect(listeners.length).to.equal(0);
@@ -191,8 +187,8 @@ describe("Iris protocol", function () {
             listener4 = await listenerFailTestFactory.connect(owner).deploy();
             await listener4.deployed();
 
-            await iris.connect(operator).setChannel(emitter.address, [listener.address, listener2.address, listener3.address, listener4.address]);
-            await iris.connect(operator).setChannelStatus(emitter.address, true);
+            await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address, listener3.address, listener4.address]);
+            await iris.connect(owner).setChannelStatus(emitter.address, true);
 
             //fund contracts
             await listener.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
@@ -223,7 +219,7 @@ describe("Iris protocol", function () {
             expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ethers.utils.parseEther("10009.0"));
 
             /// setting the lazy calls to true on the channel
-            await iris.connect(operator).setChannelLazyStatus(emitter.address, true);
+            await iris.connect(owner).setChannelLazyStatus(emitter.address, true);
 
             const tx = await emitter.testBroadcastPayable(iris.address, "purchaseMade", receiverAddress, ethers.utils.parseEther("1.0"));
 

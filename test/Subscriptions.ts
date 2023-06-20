@@ -3,7 +3,7 @@ import { ethers } from "hardhat";
 import { Signer } from "ethers";
 import {Iris, Gateway, EmitterTest, ListenerTest, ListenerFailTest} from "../typechain-types";
 
-describe.only("Iris with subscriptions Test", function () {
+describe("Iris with subscriptions Test", function () {
     let owner: Signer;
     let operator: Signer;
     let addr: Signer;

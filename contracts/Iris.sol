@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: MIT
 
 /*
 '####:'########::'####::'######::                   
@@ -41,6 +41,8 @@ contract Iris is IChannel, Authorized {
         bool active;
         bool lazy;
     }
+
+    /// Storage
     
     mapping (address => ChannelStruct) private channel;
 
