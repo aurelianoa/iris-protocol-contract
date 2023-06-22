@@ -56,7 +56,7 @@ describe("Iris with subscriptions Test", function () {
         await gateway.connect(owner).setAuthorizedAdmin(ownerAddress, true);
         await gateway.connect(owner).setAuthorizedOperator(operatorAddress, true);
 
-
+        await gateway.registerNetwork(iris.address, true, "1.0");
         await iris.connect(owner).setAuthorizedOperator(gateway.address, true);
 
     });
@@ -64,32 +64,31 @@ describe("Iris with subscriptions Test", function () {
         /// test if a use can susbscribe  for 0.1 ETH
         it("Should subscribe for 0.1 ETH", async function () {  
             /// owner of Gateway contract creates a plan
-            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), iris.address, 3);
+            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 3);
             /// addr subscribes to the plan
             await gateway.connect(addr).subscribe("basic", { value: ethers.utils.parseEther("0.1") });
         });
 
         it("Should subscribe for 0.1 ETH and create a channel", async function () {
             /// owner of Gateway contract creates a plan
-            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), iris.address, 3);
+            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 3);
             /// addr subscribes to the plan
             await gateway.connect(addr).subscribe("basic", { value: ethers.utils.parseEther("0.1") });
             const subscriberAddress = await addr.getAddress();
-            const usage = await gateway.connect(addr).checkUsageLeft(subscriberAddress);
-            console.log("usage", usage.toString());
-            const tx = await gateway.connect(addr).createChannel(emitter.address, [listener.address, listener2.address]);
+    
+            const tx = await gateway.connect(addr).createChannel(iris.address, emitter.address, [listener.address, listener2.address]);
             expect(tx).not.be.reverted; 
         });
 
         it("Should Subscribe, create a channel and use it", async function(){
             /// owner of Gateway contract creates a plan
-            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), iris.address, 3);
+            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 3);
             /// addr subscribes to the plan
             await gateway.connect(addr).subscribe("basic", { value: ethers.utils.parseEther("0.1") });
-            const tx = await gateway.connect(addr).createChannel(emitter.address, [listener.address, listener2.address]);
+            const tx = await gateway.connect(addr).createChannel(iris.address, emitter.address, [listener.address, listener2.address]);
             expect(tx).not.be.reverted;
             
-            const tx2 = await gateway.connect(addr).setChannelStatus(emitter.address, true);
+            const tx2 = await gateway.connect(addr).setChannelStatus(iris.address, emitter.address, true);
             expect(tx2).not.be.reverted;
 
             await emitter.testBroadcastWithData(iris.address, "testIrisEvent");
@@ -99,53 +98,53 @@ describe("Iris with subscriptions Test", function () {
         });
         it("Should fail to create a channel if not subscribed", async function(){
             /// owner of Gateway contract creates a plan
-            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), iris.address, 3);
+            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 3);
             
             /// addr is not subscribed to the plan
-            await expect(gateway.connect(addr).createChannel(emitter.address, [listener.address, listener2.address])).to.be.revertedWithCustomError(gateway, "NotUsageLeft");
+            await expect(gateway.connect(addr).createChannel(iris.address, emitter.address, [listener.address, listener2.address])).to.be.revertedWithCustomError(gateway, "NotUsageLeft");
         });
         it("Should not be able to create more chanels than allowed", async function(){
             /// owner of Gateway contract creates a plan of 1 channel
-            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), iris.address, 1);
+            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 1);
 
             /// addr subscribes to the plan
             await gateway.connect(addr).subscribe("basic", { value: ethers.utils.parseEther("0.1") });
             /// addr creates a channel
-            const tx = await gateway.connect(addr).createChannel(emitter.address, [listener.address, listener2.address]);
+            const tx = await gateway.connect(addr).createChannel(iris.address, emitter.address, [listener.address, listener2.address]);
             expect(tx).not.be.reverted;
 
             /// addr tries to create a second channel
-            await expect(gateway.connect(addr).createChannel(emitter2.address, [listener3.address, listener4.address])).to.be.revertedWithCustomError(gateway, "NotUsageLeft");   
+            await expect(gateway.connect(addr).createChannel(iris.address, emitter2.address, [listener3.address, listener4.address])).to.be.revertedWithCustomError(gateway, "NotUsageLeft");   
         });
 
         it("Should maintain the usage of a subscription if the plan is updated to increase usage", async function(){
             /// owner of Gateway contract creates a plan of 1 channel
-            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), iris.address, 1);
+            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 1);
 
             /// addr subscribes to the plan
             await gateway.connect(addr).subscribe("basic", { value: ethers.utils.parseEther("0.1") });
             /// addr creates a channel
-            const tx = await gateway.connect(addr).createChannel(emitter.address, [listener.address, listener2.address]);
+            const tx = await gateway.connect(addr).createChannel(iris.address, emitter.address, [listener.address, listener2.address]);
             expect(tx).not.be.reverted;
 
             /// addr tries to create a second channel
-            await expect(gateway.connect(addr).createChannel(emitter2.address, [listener3.address, listener4.address])).to.be.revertedWithCustomError(gateway, "NotUsageLeft");   
+            await expect(gateway.connect(addr).createChannel(iris.address, emitter2.address, [listener3.address, listener4.address])).to.be.revertedWithCustomError(gateway, "NotUsageLeft");   
             
             /// owner of Gateway contract updates the plan to 2 channels
             await gateway.connect(owner).updatePlanChannelsQty("basic", 2);
 
             /// addr tries to create a second channel
-            await expect(gateway.connect(addr).createChannel(emitter2.address, [listener3.address, listener4.address])).to.be.revertedWithCustomError(gateway, "NotUsageLeft");
+            await expect(gateway.connect(addr).createChannel(iris.address, emitter2.address, [listener3.address, listener4.address])).to.be.revertedWithCustomError(gateway, "NotUsageLeft");
         });
 
         it("Should maintain the usage of a subscription if the plan is updated to decrease usage", async function(){
             /// owner of Gateway contract creates a plan of 1 channel
-            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), iris.address, 2);
+            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 2);
 
             /// addr subscribes to the plan
             await gateway.connect(addr).subscribe("basic", { value: ethers.utils.parseEther("0.1") });
             /// addr creates a channel
-            const tx = await gateway.connect(addr).createChannel(emitter.address, [listener.address, listener2.address]);
+            const tx = await gateway.connect(addr).createChannel(iris.address, emitter.address, [listener.address, listener2.address]);
             expect(tx).not.be.reverted;
     
             /// owner of Gateway contract updates the plan to 2 channels
@@ -153,26 +152,26 @@ describe("Iris with subscriptions Test", function () {
             
 
             /// addr creates a second channel
-            const tx2 = await gateway.connect(addr).createChannel(emitter2.address, [listener3.address, listener4.address]);
+            const tx2 = await gateway.connect(addr).createChannel(iris.address, emitter2.address, [listener3.address, listener4.address]);
             expect(tx2).not.be.reverted;
             
         });
 
         it("Should allow to use the subscription if the plan is inactive", async function(){
             /// owner of Gateway contract creates a plan of 1 channel
-            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), iris.address, 2);
+            await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 2);
 
             /// addr subscribes to the plan
             await gateway.connect(addr).subscribe("basic", { value: ethers.utils.parseEther("0.1") });
             /// addr creates a channel
-            const tx = await gateway.connect(addr).createChannel(emitter.address, [listener.address, listener2.address]);
+            const tx = await gateway.connect(addr).createChannel(iris.address, emitter.address, [listener.address, listener2.address]);
             expect(tx).not.be.reverted;
 
             /// owner of Gateway contract updates the plan to 2 channels
             await gateway.connect(operator).updatePlanStatus("basic", false);
 
             /// addr creates a second channel
-            const tx2 = await gateway.connect(addr).createChannel(emitter2.address, [listener3.address, listener4.address]);
+            const tx2 = await gateway.connect(addr).createChannel(iris.address, emitter2.address, [listener3.address, listener4.address]);
             expect(tx2).not.be.reverted;
         });
     });

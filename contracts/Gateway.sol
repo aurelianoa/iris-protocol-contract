@@ -18,13 +18,13 @@ contract Gateway is Authorized {
     /// struct to store plan's info
     struct Plan {
         uint256 price;
-        address channel;
-        uint256 channelsQty;
+        uint256 qty;
         bool active; 
     }
 
-    struct Subscription {
-        address channel;
+    struct Network {
+        bool status;
+        string version;
     }
 
     struct Usage {
@@ -36,10 +36,14 @@ contract Gateway is Authorized {
     mapping(string => Plan) public plans;
 
     /// mapping of wallet address to plan
-    mapping(address => Subscription) public subscriptions;
+    mapping(address => mapping (address => Network)) public registeredNetworks;
 
     /// mapping of wallet address and usage
     mapping(address => Usage) public usage;
+
+    /// mapping to register networks
+    mapping(address => Network) public networks;
+
 
     /// Errors
     error PlanDoesNotExist();
@@ -48,6 +52,8 @@ contract Gateway is Authorized {
     error SubscriptionExpired();
     error AlreadySubscribedToCurrentActivePlan();
     error NotUsageLeft();
+    error NetworkAlreadyRegistered();
+    error NetworkNotActive();
 
     /// modifiers
     modifier planExists(string memory planId) {
@@ -62,9 +68,10 @@ contract Gateway is Authorized {
         _;
     }
 
-    modifier onlySubscribed(address susbcriber) {
-        if(usage[susbcriber].total <= 0) revert SubscriptionNotActive();
-
+    modifier onlySubscribed(address broadcaster, address susbcriber) {
+        Network memory network = registeredNetworks[msg.sender][broadcaster];
+        if(!network.status) revert SubscriptionNotActive();
+    
         _;
     }
 
@@ -79,10 +86,9 @@ contract Gateway is Authorized {
     /// function to create a new plan
     /// @param planId The id of the plan
     /// @param price The price of the plan
-    /// @param channel The address of the channel
-    /// @param channelsQty The number of channels of the plan
-    function createPlan(string memory planId, uint256 price, address channel, uint256 channelsQty) external onlyAuthorizedAdmin {
-        plans[planId] = Plan(price, channel, channelsQty, true);
+    /// @param qty The number of channels of the plan
+    function createPlan(string memory planId, uint256 price, uint256 qty) external onlyAuthorizedAdmin {
+        plans[planId] = Plan(price, qty, true);
     }
 
     ///internal function to set plan's info
@@ -104,11 +110,11 @@ contract Gateway is Authorized {
 
     /// external function to update a plan's channels quantity
     /// @param planId The id of the plan
-    /// @param channelsQty The new channels quantity of the plan
-    function updatePlanChannelsQty(string memory planId, uint256 channelsQty) external onlyAuthorizedAdmin {
+    /// @param qty The new channels quantity of the plan
+    function updatePlanChannelsQty(string memory planId, uint256 qty) external onlyAuthorizedAdmin {
         Plan memory plan = plans[planId];
         /// update the plan object
-        plan.channelsQty = channelsQty;
+        plan.qty = qty;
         setPlan(planId, plan);
     }
 
@@ -122,14 +128,12 @@ contract Gateway is Authorized {
         setPlan(planId, plan);
     }
 
-    /// function to check the usage left of a plan in a susbcription
-    /// @param susbcriber the address of the subscriber
-    /// @return available channels are left
-    function checkUsageLeft(address susbcriber) public view returns (uint256) {
-        Usage memory _usage = usage[susbcriber];
-      
-        /// return the usage left
-        return _usage.total - _usage.used;
+    /// register a network
+    /// @param networkAddress The address of the network
+    /// @param status The status of the network
+    /// @param version The version of the network
+    function registerNetwork(address networkAddress, bool status, string memory version) external onlyAuthorizedAdmin {
+        networks[networkAddress] = Network(status, version);
     }
 
     /// function to subscribe a wallet to a plan
@@ -142,59 +146,78 @@ contract Gateway is Authorized {
         /// check that the plan is active
         if(!plan.active) revert PlanNotActive();
         /// check that the plan's price is equal to the amount sent
-        require(plan.price == msg.value, "PaymentGateway: The amount sent is not equal to the plan's price");
+        require(plan.price == msg.value, "Gateway: The amount sent is not equal to the plan's price");
         
-        /// create the susbcription object 
-        Subscription memory subscription = Subscription(plan.channel);
-
-        subscriptions[msg.sender] = subscription;
-
         /// increase the usage of the subscriber
         Usage storage _usage = usage[msg.sender];
 
-        _usage.total += plan.channelsQty;
+        _usage.total += plan.qty;
         
     }
 
     /// TODO: Rework the unsubscribe option
 
     /// Create a channel on Iris contract
+    /// @param broadcaster The address of the broadcaster
     /// @param emitter The address of the emitter
     /// @param listeners The addresses of the listeners
-    function createChannel(address emitter, address[] memory listeners) onlyActiveSubscription(msg.sender) updateSubscriptionUsage(msg.sender) external {
-        /// get the plan by planId
-        address channelAddress = subscriptions[msg.sender].channel;
-   
-        IChannel channel = IChannel(channelAddress);
+    function createChannel(address broadcaster, address emitter, address[] memory listeners) onlyActiveSubscription(msg.sender) updateSubscriptionUsage(msg.sender) external {
+        // check if network is active
+        if(!getNetworkStatus(broadcaster)) revert NetworkNotActive();
+        
+        Network memory network = networks[broadcaster];
+
+        registeredNetworks[msg.sender][broadcaster] = network;
+        
+        IChannel channel = IChannel(broadcaster);
 
         /// create the channel
         channel.setChannel(emitter, listeners);
     }
 
     /// Set the channel status on Iris contract
+    /// @param broadcaster The address of the broadcaster
     /// @param emitter the address of the emitter
     /// @param active set the channel active or inactive
-    function setChannelStatus(address emitter, bool active) external onlySubscribed(msg.sender) {
-    
-        address channelAddress = subscriptions[msg.sender].channel;
-    
-        IChannel channel = IChannel(channelAddress);
+    function setChannelStatus(address broadcaster, address emitter, bool active) external onlySubscribed(broadcaster, msg.sender) {
+
+        IChannel channel = IChannel(broadcaster);
 
         /// create the channel
         channel.setChannelStatus(emitter, active);
     }
     
     /// Set the channel lazy status on Iris contract
+    /// @param broadcaster The address of the broadcaster
     /// @param emitter the address of the emitter
     /// @param lazy set the channel lazy or not
-    function setChannelLazyStatus(address emitter, bool lazy) external onlySubscribed(msg.sender) {
+    function setChannelLazyStatus(address broadcaster, address emitter, bool lazy) external onlySubscribed(broadcaster, msg.sender) {
         
-        address channelAddress = subscriptions[msg.sender].channel;
-    
-        IChannel channel = IChannel(channelAddress);
+        IChannel channel = IChannel(broadcaster);
 
         /// create the channel
         channel.setChannelLazyStatus(emitter, lazy);
+    }
+
+    /// helpers
+
+    /// function to check the usage left of a plan in a susbcription
+    /// @param susbcriber the address of the subscriber
+    /// @return available channels are left
+    function checkUsageLeft(address susbcriber) public view returns (uint256) {
+        Usage memory _usage = usage[susbcriber];
+      
+        /// return the usage left
+        return _usage.total - _usage.used;
+    }
+
+    /// check network status
+    /// @param networkAddress The address of the network
+    /// @return bool the network status
+    function getNetworkStatus(address networkAddress) public view returns (bool) {
+        Network memory network = networks[networkAddress];
+
+        return network.status;
     }
 
 }
