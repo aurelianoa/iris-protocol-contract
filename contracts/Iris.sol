@@ -30,11 +30,12 @@ import { IListener } from "@aurelianoa/iris-channels/contracts/listener/IListene
 import { IEmitter } from "@aurelianoa/iris-channels/contracts/emitter/IEmitter.sol";
 import { IChannel } from "@aurelianoa/iris-channels/contracts/channel/IChannel.sol";
 
+import { ArrayManager } from "./Helpers/ArrayManager.sol";
 import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
 
 ///document all the functions
 
-contract Iris is IChannel, Authorized {
+contract Iris is IChannel, Authorized, ArrayManager {
 
     struct ChannelStruct {
         address[] listeners;
@@ -130,7 +131,7 @@ contract Iris is IChannel, Authorized {
         
         require(index < _listeners.length, "Listener not found");
 
-        removeFromArray(emitter, index);
+        removeFromArray(channel[emitter].listeners, index);
     }
 
     /// Set channel info
@@ -188,43 +189,4 @@ contract Iris is IChannel, Authorized {
     function getListeners(address emitter) public view returns (address [] memory) {
         return channel[emitter].listeners;
     }
-
-    /// Find in array
-    /// @param addresses the array of addresses
-    /// @param lookUp the address to look up
-    /// @return the index of the address in the array
-    function findInArray(address[] memory addresses, address lookUp) internal pure returns(uint256) {
-        uint256 i = 0;
-        
-        uint256 found_index = addresses.length; /// @notice set up out of bounds
-
-        while (i < addresses.length) {
-            if(addresses[i] == lookUp) {
-                found_index = i;
-                break;
-            }
-            unchecked { ++i; }
-        }
-
-        return found_index;
-    }
-
-    /// Is in Array
-    /// @param addresses the array of addresses
-    /// @param lookUp the address to look up
-    /// @return true if the address is in the array
-    function isInArray(address[] memory addresses, address lookUp) internal pure returns (bool) {
-        return findInArray(addresses, lookUp) < addresses.length;
-    }
-
-    /// Remove from array
-    /// @param emitter the emmiter contract address
-    /// @param index the index of the address to be removed
-    function removeFromArray(address emitter, uint256 index) internal {
-        if(index > channel[emitter].listeners.length) return;
-
-        channel[emitter].listeners[index] = channel[emitter].listeners[channel[emitter].listeners.length - 1];
-        channel[emitter].listeners.pop();
-    }
-
 }
