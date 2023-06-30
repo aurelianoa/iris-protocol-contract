@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.17;
 
-import { Emitter } from "@aurelianoa/iris-channels/contracts/emitter/Emitter.sol";
+import { Channel } from "@aurelianoa/iris-channels/contracts/channel/Channel.sol";
 
-contract EmitterTest is Emitter {
+contract EmitterTest is Channel {
     
     function testBroadcast(address channel, string memory eventIndex) external {
         super.broadcast(channel, eventIndex, "");

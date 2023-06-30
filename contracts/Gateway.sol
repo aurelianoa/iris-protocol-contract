@@ -12,7 +12,7 @@ pragma solidity ^0.8.17;
 
 import { ArrayManager } from "./Helpers/ArrayManager.sol";
 import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
-import { IChannel } from "@aurelianoa/iris-channels/contracts/channel/IChannel.sol";
+import { INetwork } from "@aurelianoa/iris-channels/contracts/network/INetwork.sol";
 
 contract Gateway is Authorized, ArrayManager {
 
@@ -28,9 +28,9 @@ contract Gateway is Authorized, ArrayManager {
         string version;
     }
 
-    struct RegisteredNetwork {
+    struct Channel {
         bool status;
-        address[] emitters;
+        address[] channels;
     }
 
     struct Usage {
@@ -41,8 +41,8 @@ contract Gateway is Authorized, ArrayManager {
     /// mapping of plan id and plan
     mapping(string => Plan) public plans;
 
-    /// mapping of wallet address to RegisteredNetwork
-    mapping(address => mapping (address => RegisteredNetwork)) public registeredNetworks;
+    /// mapping of wallet address to Channel
+    mapping(address => mapping (address => Channel)) public channels;
 
     /// mapping of wallet address and usage
     mapping(address => Usage) public usage;
@@ -65,7 +65,7 @@ contract Gateway is Authorized, ArrayManager {
     error NotUsageLeft();
     error NetworkAlreadyRegistered();
     error NetworkNotActive();
-    error EmitterAlreadyRegisteredToNetwork(address, address);
+    error ChannelAlreadyRegisteredToNetwork(address, address);
 
     /// modifiers
     modifier planExists(string memory planId) {
@@ -81,8 +81,8 @@ contract Gateway is Authorized, ArrayManager {
     }
 
     modifier onlySubscribed(address broadcaster, address susbcriber) {
-        RegisteredNetwork memory network = registeredNetworks[msg.sender][broadcaster];
-        if(network.emitters.length == 0) revert SubscriptionNotActive();
+        Channel memory network = channels[msg.sender][broadcaster];
+        if(network.channels.length == 0) revert SubscriptionNotActive();
     
         _;
     }
@@ -176,48 +176,48 @@ contract Gateway is Authorized, ArrayManager {
 
     /// Create a channel on Iris contract
     /// @param broadcaster The address of the broadcaster
-    /// @param emitter The address of the emitter
+    /// @param _channel The address of the channel
     /// @param listeners The addresses of the listeners
-    function createChannel(address broadcaster, address emitter, address[] memory listeners) onlyActiveSubscription(msg.sender) updateSubscriptionUsage(msg.sender) external {
+    function createChannel(address broadcaster, address _channel, address[] memory listeners) onlyActiveSubscription(msg.sender) updateSubscriptionUsage(msg.sender) external {
         // check if network is active
         if(!getNetworkStatus(broadcaster)) revert NetworkNotActive();
 
-        RegisteredNetwork storage myNetwork = registeredNetworks[msg.sender][broadcaster];
+        Channel storage myNetwork = channels[msg.sender][broadcaster];
 
-        bool found = isInArray(myNetwork.emitters, emitter);
-        if(found) revert EmitterAlreadyRegisteredToNetwork(broadcaster, emitter);
-        registeredNetworks[msg.sender][broadcaster].emitters.push(emitter);
+        bool found = isInArray(myNetwork.channels, _channel);
+        if(found) revert ChannelAlreadyRegisteredToNetwork(broadcaster, _channel);
+        channels[msg.sender][broadcaster].channels.push(_channel);
         
-        IChannel channel = IChannel(broadcaster);
+        INetwork network = INetwork(broadcaster);
 
         /// create the channel
-        channel.setChannel(emitter, listeners);
+        network.setChannel(_channel, listeners);
 
-        emit ChannelRegistered(msg.sender, broadcaster, emitter);
+        emit ChannelRegistered(msg.sender, broadcaster, _channel);
     }
 
     /// Set the channel status on Iris contract
     /// @param broadcaster The address of the broadcaster
-    /// @param emitter the address of the emitter
+    /// @param _channel the address of the channel
     /// @param active set the channel active or inactive
-    function setChannelStatus(address broadcaster, address emitter, bool active) external onlySubscribed(broadcaster, msg.sender) {
+    function setChannelStatus(address broadcaster, address _channel, bool active) external onlySubscribed(broadcaster, msg.sender) {
 
-        IChannel channel = IChannel(broadcaster);
+        INetwork network = INetwork(broadcaster);
 
         /// create the channel
-        channel.setChannelStatus(emitter, active);
+        network.setChannelStatus(_channel, active);
     }
     
     /// Set the channel lazy status on Iris contract
     /// @param broadcaster The address of the broadcaster
-    /// @param emitter the address of the emitter
+    /// @param _channel the address of the channel
     /// @param lazy set the channel lazy or not
-    function setChannelLazyStatus(address broadcaster, address emitter, bool lazy) external onlySubscribed(broadcaster, msg.sender) {
+    function setChannelLazyStatus(address broadcaster, address _channel, bool lazy) external onlySubscribed(broadcaster, msg.sender) {
         
-        IChannel channel = IChannel(broadcaster);
+        INetwork network = INetwork(broadcaster);
 
         /// create the channel
-        channel.setChannelLazyStatus(emitter, lazy);
+        network.setChannelLazyStatus(_channel, lazy);
     }
 
     /// helpers
@@ -244,10 +244,10 @@ contract Gateway is Authorized, ArrayManager {
     /// get emmiters from an subscriber
     /// @param broadcaster The address of the broadcaster
     /// @param susbcriber The address of the subscriber
-    /// @return address[] the emitters
-    function getEmitters(address broadcaster, address susbcriber) public view returns (address[] memory) {
-        RegisteredNetwork memory network = registeredNetworks[susbcriber][broadcaster];
+    /// @return address[] the channels
+    function getChannels(address broadcaster, address susbcriber) public view returns (address[] memory) {
+        Channel memory network = channels[susbcriber][broadcaster];
 
-        return network.emitters;
+        return network.channels;
     }
 }

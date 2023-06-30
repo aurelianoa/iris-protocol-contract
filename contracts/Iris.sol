@@ -27,15 +27,15 @@
 pragma solidity ^0.8.17;
 import { Listener } from "@aurelianoa/iris-channels/contracts/listener/Listener.sol";
 import { IListener } from "@aurelianoa/iris-channels/contracts/listener/IListener.sol";
-import { IEmitter } from "@aurelianoa/iris-channels/contracts/emitter/IEmitter.sol";
 import { IChannel } from "@aurelianoa/iris-channels/contracts/channel/IChannel.sol";
+import { INetwork } from "@aurelianoa/iris-channels/contracts/network/INetwork.sol";
 
 import { ArrayManager } from "./Helpers/ArrayManager.sol";
 import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
 
 ///document all the functions
 
-contract Iris is IChannel, Authorized, ArrayManager {
+contract Iris is INetwork, Authorized, ArrayManager {
 
     struct ChannelStruct {
         address[] listeners;
@@ -45,7 +45,7 @@ contract Iris is IChannel, Authorized, ArrayManager {
 
     /// Storage
     
-    mapping (address => ChannelStruct) private channel;
+    mapping (address => ChannelStruct) private channels;
 
     /// Events
 
@@ -55,7 +55,7 @@ contract Iris is IChannel, Authorized, ArrayManager {
     /// Errors
 
     error NoIListener(address listener);
-    error NoIEmitter(address emitter);
+    error NoIChannel(address _channel);
     error ChannelNotActive();
 
     /// Modifiers
@@ -66,14 +66,14 @@ contract Iris is IChannel, Authorized, ArrayManager {
         _;
     }
 
-    modifier emitterSupport(address emitter) {
-        if(!isIEmitter(emitter)) revert NoIEmitter(emitter);
+    modifier channelSupport(address _channel) {
+        if(!isIChannel(_channel)) revert NoIChannel(_channel);
 
         _;
     }
 
-    modifier channelActive(address emitter) {
-        if(!channel[emitter].active) revert ChannelNotActive();
+    modifier channelActive(address _channel) {
+        if(!channels[_channel].lazy && !channels[_channel].active) revert ChannelNotActive();
 
         _;
     }
@@ -86,58 +86,58 @@ contract Iris is IChannel, Authorized, ArrayManager {
         return listenerContract.supportsIListenerInterface(type(IListener).interfaceId);
     }
 
-    /// Check if the contract supports the IEmitter interface
-    /// @param emitter The address of the emitter contract
-    /// @return true if the contract supports the IEmitter interface
-    function isIEmitter(address emitter) internal view returns (bool) {
-        IEmitter emitterContract = IEmitter(emitter);
-        return emitterContract.supportsIEmitterInterface(type(IEmitter).interfaceId);
+    /// Check if the contract supports the IChannel interface
+    /// @param _channel The address of the channel contract
+    /// @return true if the contract supports the IChannel interface
+    function isIChannel(address _channel) internal view returns (bool) {
+        IChannel channelContract = IChannel(_channel);
+        return channelContract.supportsIChannelInterface(type(IChannel).interfaceId);
     }
 
     /// Set Channel Status
-    /// @param emitter the emmiter contract address
+    /// @param _channel the _channel contract address
     /// @param active the channel status
-    function setChannelStatus(address emitter, bool active) external emitterSupport(emitter) onlyAuthorizedOperator {
+    function setChannelStatus(address _channel, bool active) external channelSupport(_channel) onlyAuthorizedOperator {
        
-        channel[emitter].active = active;
+        channels[_channel].active = active;
     }
 
     /// Set Channel Lazy Status
-    /// @param emitter the emmiter contract address
+    /// @param _channel the emmiter contract address
     /// @param lazy the channel lazy status
-    function setChannelLazyStatus(address emitter, bool lazy) external emitterSupport(emitter) onlyAuthorizedOperator {
+    function setChannelLazyStatus(address _channel, bool lazy) external channelSupport(_channel) onlyAuthorizedOperator {
        
-        channel[emitter].lazy = lazy;
+        channels[_channel].lazy = lazy;
     }
     
     /// Set Channel Listener
-    /// @param emitter the emmiter contract address
+    /// @param _channel the channel contract address
     /// @param listener the listener contract address
-    function setListener(address emitter, address listener) external listenerSupport(listener) channelActive(emitter) onlyAuthorizedOperator {
+    function setListener(address _channel, address listener) external listenerSupport(listener) channelActive(_channel) onlyAuthorizedOperator {
         
-        bool found = isInArray(channel[emitter].listeners, listener);
+        bool found = isInArray(channels[_channel].listeners, listener);
     
         if(!found) {
-            channel[emitter].listeners.push(listener);
+            channels[_channel].listeners.push(listener);
         }
     }
 
     /// Remove channel listener
-    /// @param emitter the emmiter contract address
+    /// @param _channel the channel contract address
     /// @param listener the listener contract address
-    function removeChannelListener(address emitter, address listener) external onlyAuthorizedOperator {
-        address[] memory _listeners = channel[emitter].listeners;
+    function removeChannelListener(address _channel, address listener) external onlyAuthorizedOperator {
+        address[] memory _listeners = channels[_channel].listeners;
         uint256 index = findInArray(_listeners, listener);
         
         require(index < _listeners.length, "Listener not found");
 
-        removeFromArray(channel[emitter].listeners, index);
+        removeFromArray(channels[_channel].listeners, index);
     }
 
     /// Set channel info
-    /// @param emitter the emmiter contract address
+    /// @param _channel the channel contract address
     /// @param listeners the listeners contract addresses
-    function setChannel(address emitter, address[] memory listeners) external emitterSupport(emitter) onlyAuthorizedOperator {
+    function setChannel(address _channel, address[] memory listeners) external channelSupport(_channel) onlyAuthorizedOperator {
         require(listeners.length > 0, "Listeners must not be empty");
 
         uint256 i = 0;
@@ -146,16 +146,16 @@ contract Iris is IChannel, Authorized, ArrayManager {
             
             if(!isIListener(_listener)) revert NoIListener(_listener);
 
-            bool found = isInArray(channel[emitter].listeners, _listener);
+            bool found = isInArray(channels[_channel].listeners, _listener);
             if(!found) {
-                channel[emitter].listeners.push(_listener);
+                channels[_channel].listeners.push(_listener);
             }
             unchecked { ++i; }
         } while(i < listeners.length);
 
         /// @dev initial status, Channel will be closed for security reasons
-        channel[emitter].active = false;
-        channel[emitter].lazy = false;
+        channels[_channel].active = false;
+        channels[_channel].lazy = false;
     }
     
     /// Broadcast a Message
@@ -165,10 +165,10 @@ contract Iris is IChannel, Authorized, ArrayManager {
     function broadcast(string memory eventIndex, bytes memory data) external channelActive(msg.sender) {
         uint256 i = 0;
 
-        while(i < channel[msg.sender].listeners.length) {
+        while(i < channels[msg.sender].listeners.length) {
         
-            if(channel[msg.sender].lazy) {
-                address _listener = channel[msg.sender].listeners[i];
+            if(channels[msg.sender].lazy) {
+                address _listener = channels[msg.sender].listeners[i];
 
                 try IListener(_listener).listen(msg.sender, eventIndex, data) {
                     emit Log("Listener call succeded");
@@ -176,7 +176,7 @@ contract Iris is IChannel, Authorized, ArrayManager {
                     emit Log("Listener call failed");
                 }
             } else {
-                IListener(channel[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data);
+                IListener(channels[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data);
             }
 
             unchecked { ++i; }
@@ -184,9 +184,9 @@ contract Iris is IChannel, Authorized, ArrayManager {
     }
     
     /// Get Channel listeners
-    /// @param emitter the emmiter contract address
+    /// @param _channel the channel contract address
     /// @return array listeners contract addresses
-    function getListeners(address emitter) public view returns (address [] memory) {
-        return channel[emitter].listeners;
+    function getListeners(address _channel) public view returns (address [] memory) {
+        return channels[_channel].listeners;
     }
 }
