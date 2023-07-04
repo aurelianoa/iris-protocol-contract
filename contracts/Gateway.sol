@@ -152,24 +152,35 @@ contract Gateway is Authorized, ArrayManager {
         emit NetworkRegistered(networkAddress, version);
     }
 
-    /// function to subscribe a wallet to a plan
+    /// internal function to susbcribe a wallet
+
     /// @param planId The id of the plan
-    function subscribe(string memory planId) external payable {
+    /// @param subscriber The address of the subscriber
+   
+    function _subscribe(string memory planId, address subscriber) internal  {
         /// get the plan by planId
         Plan memory plan = plans[planId];
-        /// check that the plan exists
-        if(plan.price == 0) revert PlanDoesNotExist();
-        /// check that the plan is active
-        if(!plan.active) revert PlanNotActive();
-        /// check that the plan's price is equal to the amount sent
-        require(plan.price == msg.value, "Gateway: The amount sent is not equal to the plan's price");
-        
         /// increase the usage of the subscriber
-        Usage storage _usage = usage[msg.sender];
+        Usage storage _usage = usage[subscriber];
 
         _usage.total += plan.qty;
 
-        emit WalletSubscribed(msg.sender, planId);
+        emit WalletSubscribed(subscriber, planId);
+    }
+
+    /// function to subscribe a wallet to a plan
+    /// @param planId The id of the plan
+    function subscribe(string memory planId) external payable planExists(planId) {
+        require(plans[planId].price == msg.value, "Gateway: The amount sent is not equal to the plan's price");
+        
+        _subscribe(planId, msg.sender);
+    }
+
+    /// function to subscribe on befahalf of a wallet to a plan
+    /// @param planId The id of the plan
+    /// @param subscriber The address of the subscriber
+    function subscribeOnBehalf(string memory planId, address subscriber) external planExists(planId) onlyAuthorizedOperator {
+        _subscribe(planId, subscriber);
     }
 
     /// TODO: Rework the unsubscribe option
