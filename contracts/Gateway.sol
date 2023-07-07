@@ -170,7 +170,7 @@ contract Gateway is Authorized, ArrayManager {
 
     /// function to subscribe a wallet to a plan
     /// @param planId The id of the plan
-    function subscribe(string memory planId) external payable planExists(planId) {
+    function subscribe(string memory planId) external planExists(planId) payable {
         require(plans[planId].price == msg.value, "Gateway: The amount sent is not equal to the plan's price");
         
         _subscribe(planId, msg.sender);
@@ -260,5 +260,11 @@ contract Gateway is Authorized, ArrayManager {
         Channel memory network = channels[susbcriber][broadcaster];
 
         return network.channels;
+    }
+
+    /// withdraw funds from the contract
+    /// @param _to address
+    function withdraw(address payable _to) external onlyOwner {
+        _to.transfer(address(this).balance);
     }
 }

@@ -1,18 +1,29 @@
 import { ethers } from "hardhat";
 
 async function main() {
-  const currentTimestampInSeconds = Math.round(Date.now() / 1000);
-  const ONE_YEAR_IN_SECS = 365 * 24 * 60 * 60;
-  const unlockTime = currentTimestampInSeconds + ONE_YEAR_IN_SECS;
+  const Iris = await ethers.getContractFactory("Iris");
+    const Gateway = await ethers.getContractFactory("Gateway");
 
-  const lockedAmount = ethers.utils.parseEther("1");
+    const iris = await Iris.deploy();
+    await iris.deployed();
+    console.log(`Iris deployed to ${iris.address}`);
 
-  const Lock = await ethers.getContractFactory("Lock");
-  const lock = await Lock.deploy(unlockTime, { value: lockedAmount });
+    const gateway = await Gateway.deploy();
+    await gateway.deployed();
+    console.log(`Gateway deployed to ${gateway.address}`);
 
-  await lock.deployed();
-
-  console.log(`Lock with 1 ETH and unlock timestamp ${unlockTime} deployed to ${lock.address}`);
+    /// deploy emmiter and listener contracts
+    const EmitterTest = await ethers.getContractFactory("EmitterTest");
+    const emitter = await EmitterTest.deploy();
+    await emitter.deployed();
+    console.log(`EmitterTest deployed to ${emitter.address}`);
+    const ListenerTest = await ethers.getContractFactory("ListenerTest");
+    const listener = await ListenerTest.deploy();
+    await listener.deployed();
+    console.log(`ListenerTest deployed to ${listener.address}`);
+    /// registering the gateway
+    await iris.setAuthorizedOperator(gateway.address, true);
+    await gateway.registerNetwork(iris.address, true, "1.0");
 }
 
 // We recommend this pattern to be able to use async/await everywhere

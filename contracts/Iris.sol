@@ -49,8 +49,8 @@ contract Iris is INetwork, Authorized, ArrayManager {
 
     /// Events
 
-    event Log(string message);
-    event LogBytes(bytes data);
+    event ListenLog(address indexed listener, address indexed channel, string indexed eventIndex, bytes data, bool status);
+    event EventLog(address indexed channel, string indexed eventIndex, bytes data);
 
     /// Errors
 
@@ -164,23 +164,26 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// @dev the data object could be an empty string
     function broadcast(string memory eventIndex, bytes memory data) external channelActive(msg.sender) {
         uint256 i = 0;
-
-        while(i < channels[msg.sender].listeners.length) {
         
+        while(i < channels[msg.sender].listeners.length) {
+            bool status = false;
             if(channels[msg.sender].lazy) {
                 address _listener = channels[msg.sender].listeners[i];
 
                 try IListener(_listener).listen(msg.sender, eventIndex, data) {
-                    emit Log("Listener call succeded");
+                    emit ListenLog(_listener, msg.sender, eventIndex, data, true);
                 } catch {
-                    emit Log("Listener call failed");
+                    emit ListenLog(_listener, msg.sender, eventIndex, data, false);
                 }
             } else {
                 IListener(channels[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data);
+                emit ListenLog(channels[msg.sender].listeners[i], msg.sender, eventIndex, data, status);
             }
+            
 
             unchecked { ++i; }
         }
+        emit EventLog(msg.sender, eventIndex, data);
     }
     
     /// Get Channel listeners
@@ -188,5 +191,12 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// @return array listeners contract addresses
     function getListeners(address _channel) public view returns (address [] memory) {
         return channels[_channel].listeners;
+    }
+
+    /// Get Channel Status
+    /// @param _channel the channel contract address
+    /// @return true if the channel is active
+    function getChannelStatus(address _channel) public view returns (bool) {
+        return channels[_channel].active;
     }
 }

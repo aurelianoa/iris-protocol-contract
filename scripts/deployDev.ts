@@ -31,6 +31,7 @@ async function main() {
     await gateway.registerNetwork(iris.address, true, "1.0");
     
     await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 3);
+    await gateway.connect(owner).createPlan("individual", ethers.utils.parseEther("0.08"), 1);
 }
 
 // We recommend this pattern to be able to use async/await everywhere
