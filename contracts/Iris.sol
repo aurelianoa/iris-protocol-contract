@@ -49,7 +49,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
 
     /// Events
 
-    event ListenLog(address indexed listener, address indexed channel, string indexed eventIndex, bytes data, bool status);
+    event ListenLog(address indexed channel, address indexed listener, string indexed eventIndex, bytes data, bool status, bytes errorReason);
     event EventLog(address indexed channel, string indexed eventIndex, bytes data);
 
     /// Errors
@@ -164,24 +164,26 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// @dev the data object could be an empty string
     function broadcast(string memory eventIndex, bytes memory data) external channelActive(msg.sender) {
         uint256 i = 0;
-        
+        ChannelStruct memory channel = channels[msg.sender];
+        bytes memory errorReason = "";
         while(i < channels[msg.sender].listeners.length) {
             bool status = false;
+            address _listener = channel.listeners[i];
             if(channels[msg.sender].lazy) {
-                address _listener = channels[msg.sender].listeners[i];
-
+                
                 try IListener(_listener).listen(msg.sender, eventIndex, data) {
-                    emit ListenLog(_listener, msg.sender, eventIndex, data, true);
-                } catch {
-                    emit ListenLog(_listener, msg.sender, eventIndex, data, false);
+                    status = true;
+                } catch(bytes memory reason) {
+                    status = false;
+                    errorReason = reason;
                 }
             } else {
-                IListener(channels[msg.sender].listeners[i]).listen(msg.sender, eventIndex, data);
-                emit ListenLog(channels[msg.sender].listeners[i], msg.sender, eventIndex, data, status);
+                IListener(_listener).listen(msg.sender, eventIndex, data);
+                status = true;     
             }
-            
 
             unchecked { ++i; }
+            emit ListenLog(msg.sender, _listener, eventIndex, data, status, errorReason);
         }
         emit EventLog(msg.sender, eventIndex, data);
     }
