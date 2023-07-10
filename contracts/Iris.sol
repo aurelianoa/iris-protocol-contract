@@ -201,4 +201,11 @@ contract Iris is INetwork, Authorized, ArrayManager {
     function getChannelStatus(address _channel) public view returns (bool) {
         return channels[_channel].active;
     }
+
+    /// Get Channel Lazy Status
+    /// @param _channel the channel contract address
+    /// @return true if the channel is lazy
+    function getChannelLazyStatus(address _channel) public view returns (bool) {
+        return channels[_channel].lazy;
+    }
 }

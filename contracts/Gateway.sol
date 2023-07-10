@@ -51,9 +51,9 @@ contract Gateway is Authorized, ArrayManager {
     mapping(address => Network) public networks;
 
     ///Events
-    event PlanCreated(string indexed planId, uint256 price, uint256 qty);
-    event NetworkRegistered(address indexed network, string version);
-    event ChannelRegistered(address indexed owner, address indexed network, address indexed emitter);
+    event PlanSet(string indexed planId, uint256 price, uint256 qty);
+    event NetworkSet(address indexed network, string version);
+    event ChannelSet(address indexed owner, address indexed network, address indexed emitter);
     event WalletSubscribed(address indexed susbcriber, string planId);
 
     /// Errors
@@ -102,7 +102,7 @@ contract Gateway is Authorized, ArrayManager {
     function createPlan(string memory planId, uint256 price, uint256 qty) external onlyAuthorizedAdmin {
         plans[planId] = Plan(price, qty, true);
 
-        emit PlanCreated(planId, price, qty);
+        emit PlanSet(planId, price, qty);
     }
 
     ///internal function to set plan's info
@@ -149,7 +149,7 @@ contract Gateway is Authorized, ArrayManager {
     function registerNetwork(address networkAddress, bool status, string memory version) external onlyAuthorizedAdmin {
         networks[networkAddress] = Network(status, version);
 
-        emit NetworkRegistered(networkAddress, version);
+        emit NetworkSet(networkAddress, version);
     }
 
     /// internal function to susbcribe a wallet
@@ -204,7 +204,7 @@ contract Gateway is Authorized, ArrayManager {
         /// create the channel
         network.setChannel(_channel, listeners);
 
-        emit ChannelRegistered(msg.sender, broadcaster, _channel);
+        emit ChannelSet(msg.sender, broadcaster, _channel);
     }
 
     /// Set the channel status on Iris contract
