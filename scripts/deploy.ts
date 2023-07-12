@@ -13,6 +13,7 @@ async function main() {
     console.log(`Gateway deployed to ${gateway.address}`);
 
     /// deploy emmiter and listener contracts
+    /*
     const EmitterTest = await ethers.getContractFactory("EmitterTest");
     const emitter = await EmitterTest.deploy();
     await emitter.deployed();
@@ -23,7 +24,8 @@ async function main() {
     console.log(`ListenerTest deployed to ${listener.address}`);
     /// registering the gateway
     await iris.setAuthorizedOperator(gateway.address, true);
-    await gateway.registerNetwork(iris.address, true, "1.0");
+    await gateway.registerNetwork(iris.address, true, "v1.0.0");
+    */
 }
 
 // We recommend this pattern to be able to use async/await everywhere

@@ -1,11 +1,7 @@
 import { ethers } from "hardhat";
-import { Signer } from "ethers";
 
 async function main() {
-    let owner: Signer;
-    [owner] = await ethers.getSigners();
-    const ownerAddress = await owner.getAddress();
-
+    
     const Iris = await ethers.getContractFactory("Iris");
     const Gateway = await ethers.getContractFactory("Gateway");
 
@@ -22,16 +18,33 @@ async function main() {
     const emitter = await EmitterTest.deploy();
     await emitter.deployed();
     console.log(`EmitterTest deployed to ${emitter.address}`);
+    const emitter2 = await EmitterTest.deploy();
+    await emitter2.deployed();
+    console.log(`EmitterTest2 deployed to ${emitter2.address}`);
+
+
     const ListenerTest = await ethers.getContractFactory("ListenerTest");
     const listener = await ListenerTest.deploy();
     await listener.deployed();
     console.log(`ListenerTest deployed to ${listener.address}`);
+    const listener2 = await ListenerTest.deploy();
+    await listener2.deployed();
+    console.log(`ListenerTest2 deployed to ${listener2.address}`);
+    const listener3 = await ListenerTest.deploy();
+    await listener3.deployed();
+    console.log(`ListenerTest3 deployed to ${listener3.address}`);
+    const listener4 = await ListenerTest.deploy();
+    await listener4.deployed();
+    console.log(`ListenerTest4 deployed to ${listener4.address}`);
+
     /// registering the gateway
     await iris.setAuthorizedOperator(gateway.address, true);
-    await gateway.registerNetwork(iris.address, true, "1.0");
+    await gateway.registerNetwork(iris.address, true, "v1.0.0");
     
-    await gateway.connect(owner).createPlan("basic", ethers.utils.parseEther("0.1"), 3);
-    await gateway.connect(owner).createPlan("individual", ethers.utils.parseEther("0.08"), 1);
+    
+    await gateway.createPlan("individual", ethers.utils.parseEther("0.08"), 1);
+    await gateway.createPlan("basic", ethers.utils.parseEther("0.1"), 3);
+    await gateway.createPlan("premium", ethers.utils.parseEther("0.15"), 6);
 }
 
 // We recommend this pattern to be able to use async/await everywhere

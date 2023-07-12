@@ -33,8 +33,6 @@ import { INetwork } from "@aurelianoa/iris-channels/contracts/network/INetwork.s
 import { ArrayManager } from "./Helpers/ArrayManager.sol";
 import { Authorized } from "@privylabs/authorized/contracts/Authorized.sol";
 
-///document all the functions
-
 contract Iris is INetwork, Authorized, ArrayManager {
 
     struct ChannelStruct {
@@ -57,6 +55,8 @@ contract Iris is INetwork, Authorized, ArrayManager {
     error NoIListener(address listener);
     error NoIChannel(address _channel);
     error ChannelNotActive();
+    error ListenerAlreadyAdded();
+    error ListenerNotFound();
 
     /// Modifiers
 
@@ -94,6 +94,24 @@ contract Iris is INetwork, Authorized, ArrayManager {
         return channelContract.supportsIChannelInterface(type(IChannel).interfaceId);
     }
 
+    /// internal function to add listeners to a channel
+    /// @param _channel the channel contract address
+    /// @param listeners the listeners contract addresses
+    function addListeners(address _channel, address[] memory listeners) internal {
+        uint256 i = 0;
+        while(i < listeners.length) {
+            address _listener = listeners[i];
+            
+            if(!isIListener(_listener)) revert NoIListener(_listener);
+
+            bool found = isInArray(channels[_channel].listeners, _listener);
+            if(!found) {
+                channels[_channel].listeners.push(_listener);
+            }
+            unchecked { ++i; }
+        }
+    }
+
     /// Set Channel Status
     /// @param _channel the _channel contract address
     /// @param active the channel status
@@ -113,13 +131,17 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// Set Channel Listener
     /// @param _channel the channel contract address
     /// @param listener the listener contract address
-    function setListener(address _channel, address listener) external listenerSupport(listener) channelActive(_channel) onlyAuthorizedOperator {
-        
+    function addChannelListener(address _channel, address listener) external listenerSupport(listener) channelActive(_channel) onlyAuthorizedOperator {     
         bool found = isInArray(channels[_channel].listeners, listener);
-    
-        if(!found) {
-            channels[_channel].listeners.push(listener);
-        }
+        if(found) revert ListenerAlreadyAdded();
+        channels[_channel].listeners.push(listener);
+    }
+
+    /// Add Channel Listeners
+    /// @param _channel the channel contract address
+    /// @param listeners the listeners contract addresses
+    function addChannelListeners(address _channel, address[] memory listeners) external channelActive(_channel) onlyAuthorizedOperator {
+        addListeners(_channel, listeners);
     }
 
     /// Remove channel listener
@@ -129,7 +151,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
         address[] memory _listeners = channels[_channel].listeners;
         uint256 index = findInArray(_listeners, listener);
         
-        require(index < _listeners.length, "Listener not found");
+        if(index > _listeners.length) revert ListenerNotFound();
 
         removeFromArray(channels[_channel].listeners, index);
     }
@@ -138,20 +160,8 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// @param _channel the channel contract address
     /// @param listeners the listeners contract addresses
     function setChannel(address _channel, address[] memory listeners) external channelSupport(_channel) onlyAuthorizedOperator {
-        require(listeners.length > 0, "Listeners must not be empty");
-
-        uint256 i = 0;
-        do {
-            address _listener = listeners[i];
-            
-            if(!isIListener(_listener)) revert NoIListener(_listener);
-
-            bool found = isInArray(channels[_channel].listeners, _listener);
-            if(!found) {
-                channels[_channel].listeners.push(_listener);
-            }
-            unchecked { ++i; }
-        } while(i < listeners.length);
+        /// @notice it does accept register a channel with no listeners, for convience
+        addListeners(_channel, listeners);
 
         /// @dev initial status, Channel will be closed for security reasons
         channels[_channel].active = false;

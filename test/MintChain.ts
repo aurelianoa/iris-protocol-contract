@@ -65,7 +65,7 @@ describe("Mint and Airdrop Test", function () {
     });
 
     it("Should recieve and airdrop and some eth", async function () {
-        await iris.connect(operator).setListener(minter.address, listener.address);
+        await iris.connect(operator).addChannelListener(minter.address, listener.address);
         await minter.setChannel(iris.address);
         const holderAddress = await addr.getAddress();
 

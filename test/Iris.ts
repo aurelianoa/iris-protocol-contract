@@ -70,8 +70,8 @@ describe("Iris protocol", function () {
             await iris.connect(owner).setChannelStatus(emitter.address, true);
         });
         it("Can't register same listener twice", async function () {
-            await iris.connect(owner).setListener(emitter.address, listener2.address);
-
+            const tx = iris.connect(owner).addChannelListener(emitter.address, listener2.address);
+            await expect(tx).to.be.revertedWithCustomError(iris, "ListenerAlreadyAdded");
             const listeners = await iris.getListeners(emitter.address);
             expect(listeners.length).to.equal(2);
         });
@@ -125,7 +125,7 @@ describe("Iris protocol", function () {
             await listener3.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
             expect(await ethers.provider.getBalance(listener3.address)).to.equal(ethers.utils.parseEther("2.0"));
 
-            await iris.connect(owner).setListener(emitter.address, listener3.address);
+            await iris.connect(owner).addChannelListener(emitter.address, listener3.address);
 
             listeners = await iris.getListeners(emitter.address);
             

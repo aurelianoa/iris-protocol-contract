@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+/// TODO: Create a signature/public key to verify the message sender, could use the standard ecrecover
+/// second option is to check if the listener is already registered in the channel
+
 /*
     Gateway Contract
 */
@@ -79,7 +82,7 @@ contract Gateway is Authorized, ArrayManager {
 
         _;
     }
-
+    /// TODO: check the ownership of the registered channel
     modifier onlySubscribed(address broadcaster, address susbcriber) {
         Channel memory network = channels[msg.sender][broadcaster];
         if(network.channels.length == 0) revert SubscriptionNotActive();
@@ -229,6 +232,30 @@ contract Gateway is Authorized, ArrayManager {
 
         /// create the channel
         network.setChannelLazyStatus(_channel, lazy);
+    }
+
+    /// set the channel listeners on Iris contract
+    /// @param broadcaster The address of the broadcaster
+    /// @param _channel the address of the channel
+    /// @param listeners the addresses of the listeners
+    function setChannelListeners(address broadcaster, address _channel, address[] memory listeners) external onlySubscribed(broadcaster, msg.sender) {
+        
+        INetwork network = INetwork(broadcaster);
+
+        /// create the channel
+        network.addChannelListeners(_channel, listeners);
+    }
+
+    /// remove the channel listeners on Iris contract
+    /// @param broadcaster The address of the broadcaster
+    /// @param _channel the address of the channel
+    /// @param listener the addresses of the listeners
+    function removeChannelListener(address broadcaster, address _channel, address listener) external onlySubscribed(broadcaster, msg.sender) {
+        
+        INetwork network = INetwork(broadcaster);
+
+        /// create the channel
+        network.removeChannelListener(_channel, listener);
     }
 
     /// helpers
