@@ -71,11 +71,13 @@ contract Iris is INetwork, Authorized, ArrayManager {
 
         _;
     }
-
+    
     modifier channelActive(address _channel) {
-        if(!channels[_channel].lazy && !channels[_channel].active) revert ChannelNotActive();
-
-        _;
+        /// @notice: the channel sender (emitter) does not revert when the channel is close (active = false).
+        /// This is to prevent the channel sender not be able to complete an operation if the channel is closed.
+        if(channels[_channel].active) {
+               _;
+        }
     }
 
     /// Check if the contract supports the IListener interface
@@ -131,7 +133,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// Set Channel Listener
     /// @param _channel the channel contract address
     /// @param listener the listener contract address
-    function addChannelListener(address _channel, address listener) external listenerSupport(listener) channelActive(_channel) onlyAuthorizedOperator {     
+    function addChannelListener(address _channel, address listener) external listenerSupport(listener) onlyAuthorizedOperator {     
         bool found = isInArray(channels[_channel].listeners, listener);
         if(found) revert ListenerAlreadyAdded();
         channels[_channel].listeners.push(listener);
@@ -140,7 +142,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// Add Channel Listeners
     /// @param _channel the channel contract address
     /// @param listeners the listeners contract addresses
-    function addChannelListeners(address _channel, address[] memory listeners) external channelActive(_channel) onlyAuthorizedOperator {
+    function addChannelListeners(address _channel, address[] memory listeners) external onlyAuthorizedOperator {
         addListeners(_channel, listeners);
     }
 
@@ -179,8 +181,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
         while(i < channels[msg.sender].listeners.length) {
             bool status = false;
             address _listener = channel.listeners[i];
-            if(channels[msg.sender].lazy) {
-                
+            if(channels[msg.sender].lazy) {          
                 try IListener(_listener).listen(msg.sender, eventIndex, data) {
                     status = true;
                 } catch(bytes memory reason) {
@@ -201,7 +202,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// Get Channel listeners
     /// @param _channel the channel contract address
     /// @return array listeners contract addresses
-    function getListeners(address _channel) public view returns (address [] memory) {
+    function getListeners(address _channel) public view returns (address[] memory) {
         return channels[_channel].listeners;
     }
 

@@ -83,10 +83,11 @@ contract Gateway is Authorized, ArrayManager {
         _;
     }
     /// TODO: check the ownership of the registered channel
-    modifier onlySubscribed(address broadcaster, address susbcriber) {
+    modifier onlySubscribed(address broadcaster, address channel, address susbcriber) {
         Channel memory network = channels[msg.sender][broadcaster];
-        if(network.channels.length == 0) revert SubscriptionNotActive();
-    
+        bool found = isInArray(network.channels, channel);
+        if(!found) revert SubscriptionNotActive();
+       
         _;
     }
 
@@ -214,7 +215,7 @@ contract Gateway is Authorized, ArrayManager {
     /// @param broadcaster The address of the broadcaster
     /// @param _channel the address of the channel
     /// @param active set the channel active or inactive
-    function setChannelStatus(address broadcaster, address _channel, bool active) external onlySubscribed(broadcaster, msg.sender) {
+    function setChannelStatus(address broadcaster, address _channel, bool active) external onlySubscribed(broadcaster, _channel, msg.sender) {
 
         INetwork network = INetwork(broadcaster);
 
@@ -226,7 +227,7 @@ contract Gateway is Authorized, ArrayManager {
     /// @param broadcaster The address of the broadcaster
     /// @param _channel the address of the channel
     /// @param lazy set the channel lazy or not
-    function setChannelLazyStatus(address broadcaster, address _channel, bool lazy) external onlySubscribed(broadcaster, msg.sender) {
+    function setChannelLazyStatus(address broadcaster, address _channel, bool lazy) external onlySubscribed(broadcaster, _channel, msg.sender) {
         
         INetwork network = INetwork(broadcaster);
 
@@ -238,7 +239,7 @@ contract Gateway is Authorized, ArrayManager {
     /// @param broadcaster The address of the broadcaster
     /// @param _channel the address of the channel
     /// @param listeners the addresses of the listeners
-    function setChannelListeners(address broadcaster, address _channel, address[] memory listeners) external onlySubscribed(broadcaster, msg.sender) {
+    function setChannelListeners(address broadcaster, address _channel, address[] memory listeners) external onlySubscribed(broadcaster, _channel, msg.sender) {
         
         INetwork network = INetwork(broadcaster);
 
@@ -250,7 +251,7 @@ contract Gateway is Authorized, ArrayManager {
     /// @param broadcaster The address of the broadcaster
     /// @param _channel the address of the channel
     /// @param listener the addresses of the listeners
-    function removeChannelListener(address broadcaster, address _channel, address listener) external onlySubscribed(broadcaster, msg.sender) {
+    function removeChannelListener(address broadcaster, address _channel, address listener) external onlySubscribed(broadcaster, _channel, msg.sender) {
         
         INetwork network = INetwork(broadcaster);
 
