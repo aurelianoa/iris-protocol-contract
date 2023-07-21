@@ -3,9 +3,9 @@
 
 
 "@aurelianoa/iris-channels@^1.0.0":
-  version "1.0.3"
-  resolved "https://registry.yarnpkg.com/@aurelianoa/iris-channels/-/iris-channels-1.0.3.tgz#031f9f8dcae643dd9c32e732693123debb009d37"
-  integrity sha512-zucpriTzq79Fuqdef8v3faCx2rrJCZa+wEZ91wXNos86DM7X7SHsqsGLLavb8vpwf4oI+reTD+8tax5i0LicjA==
+  version "1.1.0"
+  resolved "https://registry.yarnpkg.com/@aurelianoa/iris-channels/-/iris-channels-1.1.0.tgz#a26b426057ff2f978ac313138b6a3574c501e11f"
+  integrity sha512-pEUQ7VuZhp7BZmpQWN6nyFof8A889KyHW8ApklwmCi1GIjF3IEa81GKLNibYGa80Cn1bGe+MJjSbv9Yphye1ew==
 
 "@chainsafe/as-sha256@^0.3.1":
   version "0.3.1"
