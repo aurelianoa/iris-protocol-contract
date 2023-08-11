@@ -28,7 +28,7 @@
     "typescript": ">=4.5.0"
   },
   "dependencies": {
-    "@aurelianoa/iris-channels": "^1.0.0",
+    "@aurelianoa/iris-channels": "1.1.0-beta.2",
     "@privylabs/authorized": "^1.2.0",
     "dotenv": "^16.3.1",
     "erc721a": "^4.2.3"

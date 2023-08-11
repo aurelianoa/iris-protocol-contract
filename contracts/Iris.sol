@@ -49,6 +49,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
 
     event ListenLog(address indexed channel, address indexed listener, string indexed eventIndex, bytes data, bool status, bytes errorReason);
     event EventLog(address indexed channel, string indexed eventIndex, bytes data);
+    event ChannelNotActiveLog(address indexed channel);
 
     /// Errors
 
@@ -76,7 +77,9 @@ contract Iris is INetwork, Authorized, ArrayManager {
         /// @notice: the channel sender (emitter) does not revert when the channel is close (active = false).
         /// This is to prevent the channel sender not be able to complete an operation if the channel is closed.
         if(channels[_channel].active) {
-               _;
+            _;
+        } else {
+            emit ChannelNotActiveLog(_channel);
         }
     }
 

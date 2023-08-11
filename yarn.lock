@@ -2,10 +2,10 @@
 # yarn lockfile v1
 
 
-"@aurelianoa/iris-channels@^1.0.0":
-  version "1.1.0"
-  resolved "https://registry.yarnpkg.com/@aurelianoa/iris-channels/-/iris-channels-1.1.0.tgz#a26b426057ff2f978ac313138b6a3574c501e11f"
-  integrity sha512-pEUQ7VuZhp7BZmpQWN6nyFof8A889KyHW8ApklwmCi1GIjF3IEa81GKLNibYGa80Cn1bGe+MJjSbv9Yphye1ew==
+"@aurelianoa/iris-channels@1.1.0-beta.2":
+  version "1.1.0-beta.2"
+  resolved "https://registry.yarnpkg.com/@aurelianoa/iris-channels/-/iris-channels-1.1.0-beta.2.tgz#472e3932431ecbcdcb27f341823568fe80eed3da"
+  integrity sha512-2IygI/0zluizKUeyroYxU6A998Y2+cPoH49eu6Ut3QNysXLWAjLZ54FXj47SN1tKqFEG+pRiCa7K3dT4fX/ZRg==
 
 "@chainsafe/as-sha256@^0.3.1":
   version "0.3.1"

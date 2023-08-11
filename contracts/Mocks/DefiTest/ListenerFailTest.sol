@@ -33,10 +33,9 @@ contract ListenerFailTest is Listener {
 
     function fund() external payable {}
 
-    function onReceivedMessage(address sender, string memory eventIndex) internal view override {
-        if(compareIndex(eventIndex, "purchaseMade")){
-            Message memory _lastMessage = lastMessages[sender];
-            (address receiver, uint256 ammount) = abi.decode(_lastMessage.data, (address, uint256));
+    function onReceivedMessage(address sender, string memory eventIndex, bytes memory data) internal view override {
+        if(isChannelAvailable(sender) &&  compareIndex(eventIndex, "purchaseMade")){
+            (address receiver, uint256 ammount) = abi.decode(data, (address, uint256));
 
             revert TransferError(receiver, ammount);
         }

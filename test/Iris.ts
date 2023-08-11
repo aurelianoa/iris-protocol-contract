@@ -38,6 +38,8 @@ describe("Iris protocol", function () {
         const ownerAddress = await owner.getAddress();
 
         await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address]);
+        await listener.connect(owner).setChannel(emitter.address, true);
+        await listener2.connect(owner).setChannel(emitter.address, true);
     });
 
     it("Listeners should receive the desired data", async function () {
@@ -79,15 +81,16 @@ describe("Iris protocol", function () {
             await iris.connect(owner).setChannelStatus(emitter.address, false);
 
             await expect(emitter.testBroadcast(iris.address, "testIrisEvent"))
-            .to.be
-            .revertedWithCustomError(iris, "ChannelNotActive");
-        })
+            .to.emit(iris, "ChannelNotActiveLog").withArgs(emitter.address);
+        });
     });
 
     describe("Removing a listener", function () {
         beforeEach(async function () {
             await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address]);
             await iris.connect(owner).setChannelStatus(emitter.address, true);
+            await listener.connect(owner).setChannel(emitter.address, true);
+            await listener2.connect(owner).setChannel(emitter.address, true);
         });
         it("Remove a listener", async function () {
             let listeners = await iris.getListeners(emitter.address);
@@ -104,6 +107,8 @@ describe("Iris protocol", function () {
         it("Calls after listeners added and removed", async function () {
             await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address]);
             await iris.connect(owner).setChannelStatus(emitter.address, true);
+            await listener.connect(owner).setChannel(emitter.address, true);
+            await listener2.connect(owner).setChannel(emitter.address, true);
 
             let listeners = await iris.getListeners(emitter.address);
             expect(listeners.length).to.equal(2);
@@ -126,6 +131,7 @@ describe("Iris protocol", function () {
             expect(await ethers.provider.getBalance(listener3.address)).to.equal(ethers.utils.parseEther("2.0"));
 
             await iris.connect(owner).addChannelListener(emitter.address, listener3.address);
+            await listener3.connect(owner).setChannel(emitter.address, true);
 
             listeners = await iris.getListeners(emitter.address);
             
@@ -189,6 +195,10 @@ describe("Iris protocol", function () {
 
             await iris.connect(owner).setChannel(emitter.address, [listener.address, listener2.address, listener3.address, listener4.address]);
             await iris.connect(owner).setChannelStatus(emitter.address, true);
+            await listener.connect(owner).setChannel(emitter.address, true);
+            await listener2.connect(owner).setChannel(emitter.address, true);
+            await listener3.connect(owner).setChannel(emitter.address, true);
+            await listener4.connect(owner).setChannel(emitter.address, true);
 
             //fund contracts
             await listener.connect(owner).fund({ value: ethers.utils.parseEther("2.0") });
