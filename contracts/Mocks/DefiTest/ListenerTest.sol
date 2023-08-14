@@ -5,6 +5,16 @@ import { Listener } from "@aurelianoa/iris-channels/contracts/listener/Listener.
 
 contract ListenerTest is Listener {
 
+    address private owner;
+
+    constructor () {
+        owner = msg.sender;
+    }
+
+    function middleware() internal virtual override returns (bool) {
+        return msg.sender == owner;
+    }
+
     function getLastMessageWithData(address sender) external view returns (bool) {
         Message memory _lastMessage = lastMessages[sender];
         uint256 number;

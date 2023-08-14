@@ -7,6 +7,16 @@ contract ListenerFailTest is Listener {
 
     error TransferError(address, uint256);
 
+    address private owner;
+
+    constructor () {
+        owner = msg.sender;
+    }
+
+    function middleware() internal virtual override returns (bool) {
+        return msg.sender == owner;
+    }
+
     function getLastMessageWithData(address sender) external view returns (bool) {
         Message memory _lastMessage = lastMessages[sender];
         uint256 number;

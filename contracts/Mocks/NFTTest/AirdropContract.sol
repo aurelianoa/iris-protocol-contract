@@ -12,7 +12,7 @@ contract AirdropContract is ERC721A, Listener {
         {}
 
     function onReceivedMessage(address sender, string memory eventIndex, bytes memory data) internal override {
-        if(isChannelAvailable(sender) &&  compareIndex(eventIndex, "tokenMinted")) {
+        if(compareIndex(eventIndex, "tokenMinted")) {
             (address receiver, uint256 qty) = abi.decode(data, (address, uint256));
             if(qty > 2) {
                 _mint(receiver, 1);

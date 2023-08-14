@@ -38,7 +38,7 @@ describe("Mint and Airdrop Test", function () {
 
         await iris.connect(operator).setChannel(minter.address, [airdrop.address]);
         await iris.connect(operator).setChannelStatus(minter.address, true);
-        await airdrop.connect(owner).setChannel(minter.address, true);
+        //await airdrop.connect(owner).setChannel(minter.address, true);
     });
 
     it("Should receive the airdrop when mint", async function () {
