@@ -9,7 +9,7 @@ contract AirdropContract is ERC721A, Listener {
 
     constructor() 
         ERC721A("Airdrop mint", "AIRDROP")
-        {}
+    {}
 
     function onReceivedMessage(address sender, string memory eventIndex, bytes memory data) internal override {
         if(compareIndex(eventIndex, "tokenMinted")) {
