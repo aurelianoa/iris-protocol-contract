@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-/// TODO: Create a signature/public key to verify the message sender, could use the standard ecrecover
-/// second option is to check if the listener is already registered in the channel
-
 /*
     Gateway Contract
 */
