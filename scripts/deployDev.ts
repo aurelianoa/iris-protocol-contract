@@ -41,7 +41,7 @@ async function main() {
     await iris.setAuthorizedOperator(gateway.address, true);
     await gateway.registerNetwork(iris.address, true, "v1.0.0");
     
-    
+    await gateway.createPlan("test", ethers.utils.parseEther("0"), 1);
     await gateway.createPlan("individual", ethers.utils.parseEther("0.08"), 1);
     await gateway.createPlan("basic", ethers.utils.parseEther("0.1"), 3);
     await gateway.createPlan("premium", ethers.utils.parseEther("0.15"), 6);
