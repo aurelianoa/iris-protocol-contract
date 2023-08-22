@@ -117,41 +117,31 @@ contract Iris is INetwork, Authorized, ArrayManager {
         }
     }
 
-    /// Set Channel Status
-    /// @param _channel the _channel contract address
-    /// @param active the channel status
+    /// @inheritdoc INetwork
     function setChannelStatus(address _channel, bool active) external channelSupport(_channel) onlyAuthorizedOperator {
        
         channels[_channel].active = active;
     }
 
-    /// Set Channel Lazy Status
-    /// @param _channel the emmiter contract address
-    /// @param lazy the channel lazy status
+    /// @inheritdoc INetwork
     function setChannelLazyStatus(address _channel, bool lazy) external channelSupport(_channel) onlyAuthorizedOperator {
        
         channels[_channel].lazy = lazy;
     }
     
-    /// Set Channel Listener
-    /// @param _channel the channel contract address
-    /// @param listener the listener contract address
+    /// @inheritdoc INetwork
     function addChannelListener(address _channel, address listener) external listenerSupport(listener) onlyAuthorizedOperator {     
         bool found = isInArray(channels[_channel].listeners, listener);
         if(found) revert ListenerAlreadyAdded();
         channels[_channel].listeners.push(listener);
     }
 
-    /// Add Channel Listeners
-    /// @param _channel the channel contract address
-    /// @param listeners the listeners contract addresses
+    /// @inheritdoc INetwork
     function addChannelListeners(address _channel, address[] memory listeners) external onlyAuthorizedOperator {
         addListeners(_channel, listeners);
     }
 
-    /// Remove channel listener
-    /// @param _channel the channel contract address
-    /// @param listener the listener contract address
+    /// @inheritdoc INetwork
     function removeChannelListener(address _channel, address listener) external onlyAuthorizedOperator {
         address[] memory _listeners = channels[_channel].listeners;
         uint256 index = findInArray(_listeners, listener);
@@ -161,9 +151,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
         removeFromArray(channels[_channel].listeners, index);
     }
 
-    /// Set channel info
-    /// @param _channel the channel contract address
-    /// @param listeners the listeners contract addresses
+    /// @inheritdoc INetwork
     function setChannel(address _channel, address[] memory listeners) external channelSupport(_channel) onlyAuthorizedOperator {
         /// @notice it does accept register a channel with no listeners, for convience
         addListeners(_channel, listeners);
@@ -173,10 +161,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
         channels[_channel].lazy = false;
     }
     
-    /// Broadcast a Message
-    /// @param eventIndex the event index
-    /// @param data the data to be broadcasted
-    /// @dev the data object could be an empty string
+    /// @inheritdoc INetwork
     function broadcast(string memory eventIndex, bytes memory data) external channelActive(msg.sender) {
         uint256 i = 0;
         ChannelStruct memory channel = channels[msg.sender];
