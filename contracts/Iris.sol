@@ -103,7 +103,7 @@ contract Iris is INetwork, Authorized, ArrayManager {
     /// @param _channel the channel contract address
     /// @param listeners the listeners contract addresses
     function addListeners(address _channel, address[] memory listeners) internal {
-        uint256 i = 0;
+        uint8 i = 0;
         while(i < listeners.length) {
             address _listener = listeners[i];
             
@@ -163,13 +163,13 @@ contract Iris is INetwork, Authorized, ArrayManager {
     
     /// @inheritdoc INetwork
     function broadcast(string memory eventIndex, bytes memory data) external channelActive(msg.sender) {
-        uint256 i = 0;
+        uint8 i = 0;
         ChannelStruct memory channel = channels[msg.sender];
         bytes memory errorReason = "";
-        while(i < channels[msg.sender].listeners.length) {
+        while(i < channel.listeners.length) {
             bool status = false;
             address _listener = channel.listeners[i];
-            if(channels[msg.sender].lazy) {          
+            if(channel.lazy) {          
                 try IListener(_listener).listen(msg.sender, eventIndex, data) {
                     status = true;
                 } catch(bytes memory reason) {
