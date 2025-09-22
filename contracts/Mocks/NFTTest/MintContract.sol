@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.9;
+pragma solidity ^0.8.17;
 
 import "erc721a/contracts/ERC721A.sol";
-import "../../../utils/emitter/Emitter.sol";
+import { Channel } from "@aurelianoa/iris-channels/contracts/channel/Channel.sol";
 
-contract MintContract is ERC721A, Emitter {
+contract MintContract is ERC721A, Channel {
 
     address private channel;
 

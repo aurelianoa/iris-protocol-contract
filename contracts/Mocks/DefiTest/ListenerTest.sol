@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.9;
+pragma solidity ^0.8.17;
 
-import "../../../utils/listener/Listener.sol";
+import { Listener } from "@aurelianoa/iris-channels/contracts/listener/Listener.sol";
 
 contract ListenerTest is Listener {
+
+    address private owner;
+
+    constructor () {
+        owner = msg.sender;
+    }
+
+    function middleware() internal virtual override returns (bool) {
+        return msg.sender == owner;
+    }
 
     function getLastMessageWithData(address sender) external view returns (bool) {
         Message memory _lastMessage = lastMessages[sender];
@@ -21,7 +31,9 @@ contract ListenerTest is Listener {
     function getReceivedMessage(address sender) external view returns (string memory) {
         Message memory _lastMessage = lastMessages[sender];
         if(compareIndex(_lastMessage.eventIndex, "testIrisEvent")) {
-            return _lastMessage.message;
+            string memory _string;
+            (_string) = abi.decode(_lastMessage.data, (string));
+            return _string;
         }
 
         return "";
@@ -29,10 +41,9 @@ contract ListenerTest is Listener {
 
     function fund() external payable {}
 
-    function onReceivedMessage(address sender, string memory eventIndex) internal override {
-        if(compareIndex(eventIndex, "purchaseMade")){
-            Message memory _lastMessage = lastMessages[sender];
-            (address receiver, uint256 ammount) = abi.decode(_lastMessage.data, (address, uint256));
+    function onReceivedMessage(address sender, string memory eventIndex, bytes memory data) internal override {
+        if(isChannelAvailable(sender) && compareIndex(eventIndex, "purchaseMade")){
+            (address receiver, uint256 ammount) = abi.decode(data, (address, uint256));
             payable(receiver).transfer(ammount);
         }
     }
